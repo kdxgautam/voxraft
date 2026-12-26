@@ -4,6 +4,8 @@ Scope: transcript handling, queueing, cancellation, reconnection, fallback, proj
 
 No application code was changed to fix any finding. The reproductions are `xfail(strict=True)` tests: when a milestone fixes the gap, the unexpected pass fails the suite and tells the author to remove the marker and update this document.
 
+> **M6 status update (26 December 2026):** All 5 original M0 strict xfails (`SEC-01`, `SEC-02`, `SEC-06`, `REL-01`, `REL-12`) are **FIXED** (`0` xfails remaining). M6 also closed **`SEC-03`** (IP-bound sign-in lockout + global-first quota ordering), **`SEC-10` residual** (prod refuses `GNANI_MOCK_TRANSCRIPT`), **`REL-06`** (`BIGINT` timestamps + PostgreSQL `SELECT ... FOR UPDATE` project limit + CI `postgres:16-alpine` job), **`REL-11`** (`X-Request-Id` + redacted structured JSON error logs), **`REL-08` (partial)** (CI dataset freeze + PG16 job), and **`C9`** (sentinel secret scan). See [m6-hardening.md](m6-hardening.md). The original M0 table below is kept for historical reference.
+
 ## 1. Summary
 
 | ID | Title | Severity | Evidence | Milestone | Regression test |

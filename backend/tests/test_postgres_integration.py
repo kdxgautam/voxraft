@@ -182,3 +182,50 @@ def test_pg_m52_cleanup_retry_dedup_and_restart_recovery_without_emergency_delet
     assert count == 1
     assert _row(s2)['status'] == 'ended'
     assert _lease_count() == 0
+
+
+def test_pg_project_limit_concurrent_and_bigint_columns(pg_env):
+    from concurrent.futures import ThreadPoolExecutor
+
+    uid = _sign_up(pg_env, 'concurrent_limit')
+    expected_bigint = {
+        ('users', 'created_at'),
+        ('sessions', 'expires_at'),
+        ('projects', 'updated_at'),
+        ('diagram_projects', 'created_at'),
+        ('diagram_projects', 'updated_at'),
+        ('diagram_shares', 'created_at'),
+        ('request_limits', 'window_start'),
+        ('voice_sessions', 'expires_at'),
+        ('livekit_sessions', 'created'),
+        ('livekit_sessions', 'expires'),
+        ('livekit_sessions', 'heartbeat'),
+    }
+    with closing(auth.connect()) as db:
+        rows = auth.execute(
+            db,
+            """SELECT table_name, column_name, data_type
+               FROM information_schema.columns
+               WHERE table_schema = current_schema() AND data_type IN ('bigint', 'integer')""",
+        ).fetchall()
+    types = {(r['table_name'], r['column_name']): r['data_type'] for r in rows}
+    for key in expected_bigint:
+        assert types.get(key) == 'bigint', f'{key} expected bigint, got {types.get(key)}'
+
+    def try_create(i: int) -> int:
+        try:
+            auth.create_project(
+                {'name': f'P{i}', 'project': {'format': 'bolcanvas-project', 'version': 2, 'scene': {'nodes': []}}},
+                {'id': uid},
+            )
+            return 201
+        except auth.HTTPException as exc:
+            return exc.status_code
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        statuses = list(pool.map(try_create, range(16)))
+    assert statuses.count(201) == auth.PROJECT_LIMIT
+    assert statuses.count(429) == 16 - auth.PROJECT_LIMIT
+    with closing(auth.connect()) as db:
+        actual = auth.execute(db, 'SELECT COUNT(*) AS n FROM diagram_projects WHERE user_id = ?', (uid,)).fetchone()['n']
+    assert actual == auth.PROJECT_LIMIT

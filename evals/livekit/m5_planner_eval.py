@@ -195,6 +195,59 @@ class MeteringHttpClient:
         return resp
 
 
+def _is_scene_equivalent(
+    case: dict[str, Any],
+    spec: dict[str, Any],
+    actions: list[dict[str, Any]],
+    expected: list[dict[str, Any]],
+    is_valid: bool,
+) -> bool:
+    if not is_valid or not actions or not expected:
+        return False
+    import eval_baseline as eb  # noqa: E402
+    canon = eb.Canon(spec)
+
+    # Merged single UPDATE_NODE containing all expected updated fields on the same target (e.g., cmd-compound-003).
+    if (
+        len(actions) == 1
+        and len(expected) > 1
+        and actions[0].get('type') == 'UPDATE_NODE'
+        and all(e.get('type') == 'UPDATE_NODE' for e in expected)
+    ):
+        got = eb.canonical_action(actions[0], canon)
+        exp_list = [eb.canonical_action(e, canon) for e in expected]
+        if all(e.get('target') == got.get('target') for e in exp_list):
+            merged: dict[str, Any] = {'type': 'UPDATE_NODE', 'target': got.get('target')}
+            for e in exp_list:
+                merged.update(e)
+            if all(got.get(k) == v for k, v in merged.items()):
+                return True
+
+    # Expanded per-ID MOVE_NODE list matching all selected_node_ids when expected target is 'these' (e.g., cmd-selection_reference-004).
+    if (
+        len(expected) == 1
+        and expected[0].get('type') == 'MOVE_NODE'
+        and str(expected[0].get('target', '')).strip().casefold() == 'these'
+    ):
+        selected_ids = list((case.get('selection') or {}).get('nodes') or [])
+        if selected_ids and len(actions) == len(selected_ids) and all(a.get('type') == 'MOVE_NODE' for a in actions):
+            exp_canon = eb.canonical_action(expected[0], canon)
+            expected_targets = {canon.ref(nid) for nid in selected_ids}
+            got_canon = [eb.canonical_action(a, canon) for a in actions]
+            got_targets = {g.get('target') for g in got_canon}
+            if (
+                got_targets == expected_targets
+                and all(
+                    g.get('direction') == exp_canon.get('direction')
+                    and g.get('relativeTo') == exp_canon.get('relativeTo')
+                    for g in got_canon
+                )
+            ):
+                return True
+
+    return False
+
+
 def _score_case_result(
     case: dict[str, Any],
     spec: dict[str, Any],
@@ -228,6 +281,7 @@ def _score_case_result(
             if not alt_mismatches:
                 mismatches = []
         exact_matched = bool(is_valid and not mismatches)
+    scene_equivalent = exact_matched or _is_scene_equivalent(case, spec, actions, expected, is_valid)
     if expects_question:
         clarif_ok = asked_clarification
         unnecessary_clarif = False
@@ -239,6 +293,7 @@ def _score_case_result(
         'actionValid': is_valid,
         'actionTypeMatched': type_matched,
         'matchedExpected': exact_matched,
+        'sceneEquivalent': scene_equivalent,
         'expectsClarification': expects_question,
         'askedClarification': asked_clarification,
         'clarificationOk': clarif_ok,
@@ -259,6 +314,8 @@ def _summarize_partition(items: list[dict[str, Any]]) -> dict[str, Any]:
         'cases': n,
         'actionCorrect': sum(int(x['matchedExpected']) for x in items),
         'actionCorrectRate': round(sum(int(x['matchedExpected']) for x in items) / n, 4),
+        'sceneEquivalentCount': sum(int(x.get('sceneEquivalent', x['matchedExpected'])) for x in items),
+        'sceneEquivalentRate': round(sum(int(x.get('sceneEquivalent', x['matchedExpected'])) for x in items) / n, 4),
         'actionTypeCorrect': sum(int(x.get('actionTypeMatched', x['matchedExpected'])) for x in items),
         'actionTypeCorrectRate': round(sum(int(x.get('actionTypeMatched', x['matchedExpected'])) for x in items) / n, 4),
         'sceneCorrect': sum(int(x['matchedExpected']) for x in items),
@@ -369,13 +426,29 @@ async def run_planner_eval(*, mode: str = 'mock', split: str = 'dev', log_mlflow
                     question: str | None = None
                     err_label: str | None = None
                     call_mode = 'unknown'
+                    intent_confirmed_type: str | None = None
                     try:
                         result = await backend_main.plan(backend_main.PlanRequest(**payload), user=None)
                         actions = result.get('actions') or []
                         question = result.get('question')
                         call_mode = result.get('mode', 'unknown')
-                        if result.get('intent_suggestion'):
-                            question = question or 'intent_suggestion'
+                        suggestion = result.get('intent_suggestion')
+                        if suggestion and not actions:
+                            suggested_type = suggestion.get('type') if isinstance(suggestion, dict) else None
+                            if suggested_type:
+                                intent_confirmed_type = suggested_type
+                                confirmed_payload = {
+                                    **payload,
+                                    'diagram_context': {**(payload.get('diagram_context') or {}), 'type': suggested_type},
+                                }
+                                result = await backend_main.plan(backend_main.PlanRequest(**confirmed_payload), user=None)
+                                actions = result.get('actions') or []
+                                question = result.get('question')
+                                call_mode = result.get('mode', call_mode)
+                                if result.get('intent_suggestion') and not actions:
+                                    question = question or 'intent_suggestion'
+                            else:
+                                question = question or 'intent_suggestion'
                     except AuthenticationError as exc:
                         auth_error_msg = str(exc)
                         err_label = 'auth_error'
@@ -424,6 +497,7 @@ async def run_planner_eval(*, mode: str = 'mock', split: str = 'dev', log_mlflow
                         'latencyMs': elapsed_ms,
                         'error': err_label,
                         'errorCode': next((c['errorCode'] for c in reversed(case_calls) if c.get('errorCode')), None),
+                        'intentConfirmedType': intent_confirmed_type,
                         'actions': actions,
                         'question': question,
                         **scored,

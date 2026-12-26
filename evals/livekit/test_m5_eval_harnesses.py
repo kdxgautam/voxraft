@@ -103,3 +103,68 @@ def test_m55_planner_auth_error_stops_immediately_and_correction_payload():
     with pytest.raises(planner_mod.AuthenticationError, match='401'):
         asyncio.run(meter.post('https://api.openai.com/v1/chat/completions', json={'model': 'gpt-5.4-mini'}))
     assert fake.requests == 1
+
+
+def test_m6_dev_prompt_rules_scene_equivalence_and_two_step_intent(monkeypatch):
+    import inspect
+    backend_dir = HERE.parents[1] / 'backend'
+    if str(backend_dir) not in sys.path:
+        sys.path.insert(0, str(backend_dir))
+    import main as backend_main  # noqa: E402
+
+    src = inspect.getsource(backend_main.llm_plan_detail)
+    assert "map 'before' to 'left' and 'after' to 'right'" in src
+    assert "For 'connect A to B', set source to A and target to B in that stated direction" in src
+
+    fixtures = planner_mod.load_fixtures()
+    dev_cases = {c['id']: c for c in planner_mod.load_planner_cases('dev', include_live_only=True)}
+
+    # Merged UPDATE_NODE on cmd-compound-003: strict False, sceneEquivalent True.
+    _, _, spec_c3 = planner_mod.build_plan_request_payload(dev_cases['cmd-compound-003'], fixtures)
+    scored_c3 = planner_mod._score_case_result(
+        dev_cases['cmd-compound-003'],
+        spec_c3,
+        [{'type': 'UPDATE_NODE', 'target': 'front', 'label': 'Web App', 'color': 'green'}],
+        None,
+        None,
+        backend_main,
+    )
+    assert scored_c3['matchedExpected'] is False
+    assert scored_c3['sceneEquivalent'] is True
+
+    # Expanded MOVE_NODE on cmd-selection_reference-004: strict False, sceneEquivalent True.
+    _, _, spec_s4 = planner_mod.build_plan_request_payload(dev_cases['cmd-selection_reference-004'], fixtures)
+    scored_s4 = planner_mod._score_case_result(
+        dev_cases['cmd-selection_reference-004'],
+        spec_s4,
+        [
+            {'type': 'MOVE_NODE', 'target': 'front', 'direction': 'below', 'relativeTo': 'gate'},
+            {'type': 'MOVE_NODE', 'target': 'auth', 'direction': 'below', 'relativeTo': 'gate'},
+        ],
+        None,
+        None,
+        backend_main,
+    )
+    assert scored_s4['matchedExpected'] is False
+    assert scored_s4['sceneEquivalent'] is True
+
+    # 2-step intent_suggestion confirmation flow re-plans once with confirmed diagram type.
+    monkeypatch.setenv('VOXRAFT_M5_PLANNER_APPROVED', '1')
+    monkeypatch.setenv('OPENAI_API_KEY', 'sk-offline-stub-key')
+    seen_types = []
+
+    async def stub_plan(req, user=None):
+        seen_types.append(req.diagram_context.get('type'))
+        if req.diagram_context.get('type') is None and req.text == 'Add Redis and connect it to Frontend':
+            return {'actions': [], 'mode': 'rules', 'intent_suggestion': {'type': 'architecture', 'mode': 'rules'}}
+        return {'actions': [{'type': 'ADD_NODE', 'label': 'Redis'}], 'mode': 'llm'}
+
+    monkeypatch.setattr(backend_main, 'plan', stub_plan)
+    monkeypatch.setattr(planner_mod, 'load_planner_cases', lambda split, include_live_only=False: [dev_cases['cmd-compound-005']])
+    report = asyncio.run(planner_mod.run_planner_eval(mode='live', split='dev', log_mlflow=False))
+    item = report['perCase'][0]
+    assert item['id'] == 'cmd-compound-005'
+    assert item['intentConfirmedType'] == 'architecture'
+    assert item['actions'] == [{'type': 'ADD_NODE', 'label': 'Redis'}]
+    assert seen_types.count(None) == 1
+    assert seen_types.count('architecture') >= 1

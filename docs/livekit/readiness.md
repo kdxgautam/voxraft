@@ -9,7 +9,9 @@
 | Area | Status | Evidence / Notes |
 | --- | --- | --- |
 | **Credential handling** | **READY** | Provider secrets (`GNANI_API_KEY`, `OPENAI_API_KEY`, `LIVEKIT_API_SECRET`, `AUTH_SECRET_KEY`) remain server-side only. Zero secret leakage in M4 Cloud logs or M5 MLflow/benchmark scans (`CLEAN`). |
-| **`SEC-06` (`change-password` rate limit)** | **FIXED (0 xfails)** | Added per-IP (`20 / 300 s`) and per-user (`10 / 300 s`) rate limits **before** password verification in [backend/auth.py](../../backend/auth.py). Removed `@pytest.mark.xfail` from `test_change_password_is_rate_limited`; verified by `test_sec06_change_password_rate_limits_user_and_ip`. |
+| **`SEC-01`, `SEC-02`, `SEC-03`, `SEC-06`, `REL-01`, `REL-12`** | **FIXED (0 xfails)** | All 5 M0 xfails closed plus M6 `SEC-03` (`sign-in-account:{email}:{ip}` lockout + global-first quota ordering across auth/AI/transcribe/LiveKit/legacy WS). Production refuses `GNANI_MOCK_TRANSCRIPT` (`SEC-10` residual). |
+| **Structured logging & redaction (`REL-11`)** | **READY** | Every response includes `X-Request-Id` (16-hex); `401/403/413/429/5xx` emit structured JSON error logs with `/api/shared/[redacted]` and `/share/[redacted]` path redaction. `C9` sentinel scan passed across responses, headers, logs, and `dist/`. |
+| **PostgreSQL & CI (`REL-06`, `REL-08`)** | **VERIFIED (live PG16 + CI job)** | All timestamp columns migrated to `BIGINT`; `create_project()` uses `SELECT ... FOR UPDATE` on PostgreSQL (`8` concurrent threads → exact `10 × 201`, `6 × 429`). Dedicated `postgres:16-alpine` service job + dataset freeze check wired into [ci.yml](../../.github/workflows/ci.yml). |
 | **Project & room authorization** | **READY** | Signed worker claims bind `sessionId`, `projectId`, `room`, `identity`, `agentIdentity`, `exp`, `iat`, `iss`, `aud`. Browser rejects untrusted RPC callers and cross-project requests (`test_livekit_sessions.py`, `livekitSession.test.ts`). |
 | **Session quotas & leases** | **READY** | Enforces 2 concurrent voice slots, 5 starts/day, 10 starts/hour, global cap, hard session expiry, and `visibilitychange` + interval heartbeat renewal. |
 | **Resource cleanup & restart recovery** | **READY (SQLite, PG16 & Live Cloud 8/8)** | M5.2 verified on SQLite, Docker `postgres:16-alpine` (`3/3`), and **8/8 live Cloud rooms** across Proposal A (`4/4`) + Proposal B (`4/4`): **`ended`, `leases: 0`, `cloudRoomAfter: false`, `emergencyCloudCleanup: false`**, with live `cleanup_deduplicated` verified. |
@@ -44,15 +46,17 @@ Estimates assume light-to-moderate early production usage (~100 voice sessions/m
 **Verdict: Conditional GO for M6 Release-Candidate Testing — NOT yet approved for public production rollout.**
 
 What is **closed now**:
+- **M0–M5 local git checkpoint (`492a5a5`)** cleanly committed (`0` secrets/artifacts).
+- **M6 hardening complete** ([m6-hardening.md](m6-hardening.md)): `SEC-03`, `SEC-10` mock guard, `REL-06` (`BIGINT` + PG `FOR UPDATE` race fix), `REL-11` (`X-Request-Id` + redacted JSON error logs), `REL-08` CI `postgres:16-alpine` + freeze job, `C9` sentinel scan, offline `R5` 200-command load check, and `dev`-split planner prompt/harness updates (`before→left`/`after→right`, edge direction/arrowhead, `sceneEquivalent`, 2-step `intent_suggestion`).
 - `src/livekitSession.test.ts` deflaked (**20/20 parallel runs**, full Vitest **293/293 passed**).
-- Live PostgreSQL 16 integration verified (**3/3 passed** on isolated `postgres:16-alpine`, incl. `SEC-06`, partial unique index, and M5.2 cleanup reconciliation without emergency deletion).
+- Live PostgreSQL 16 integration verified (**4/4 passed** on isolated `postgres:16-alpine`, incl. `SEC-06`, partial unique index, `BIGINT` schema, concurrent `PROJECT_LIMIT=10`, and M5.2 cleanup reconciliation without emergency deletion).
 - **26-case live `gpt-5.4-mini` planner eval COMPLETE** (`24/36` req, `$0.020592 / $0.50`, `0` fast-path LLM calls, `0` invalid actions, `heldout` `4/4`).
 - **Proposal A startup & cleanup ABBA PASS** (`4/4` clean without emergency delete, `roomProvisionMs` `−65%` to `−78%`, `cleanup_deduplicated` verified live).
 - **Proposal B 4-room ABBA endpointing PASS** (`4/4` accepted, `16/16` actions, `129.524 s` room, `105.44 s` audio, `final → turn` `−566.5 ms` p50, `0%` premature/merge).
-- **N6 PASS** (`45.2 / 61.3 ms` vs historical `48.3 / 67.1 ms`), **`0` xfails**, **9** sanitized runs in local MLflow (`CLEAN`).
+- **N6 PASS** (`45.2 / 61.3 ms` vs historical `48.3 / 67.1 ms`), **`0` xfails**, **10** sanitized runs in local MLflow (`CLEAN`).
 - Legacy voice transport remains available as an immediate fallback.
 
 What **remains before public production cutover**:
 1. **Proposal C — M5.3 8-prompt challenge set & multi-speaker audio** (pending consented recordings for [m32_challenge_plan.json](../../evals/livekit/m32_challenge_plan.json) + additional speakers).
-2. **Optional dev-split planner follow-ups (no held-out tuning):** review `"before"` spatial direction (`cmd-spatial-001`), compound edge direction/arrowhead (`cmd-compound-001`), undecided `intent_agent` interception (`cmd-compound-005`), and the known regex-fallback gap (`cmd-creation_multi-002`).
-3. **Production hosting recommendation:** deploy worker co-located on LiveKit Cloud Agents (to avoid local-network v1/v0 signaling timeout retries seen in Proposals A & B) with `VOXRAFT_LIVEKIT_POOL_HTTP=1`, `VOXRAFT_LIVEKIT_FORCE_IPV4=1`, and `VOXRAFT_ENDPOINT_STRATEGY=adaptive`. *(No deployment performed; M6 not started.)*
+2. **Optional `dev`-only live planner re-check (approval required):** confirm the M6 prompt edits resolve `cmd-spatial-001` and `cmd-compound-001` (and test `cmd-compound-005` 2-step confirmation) within `≤ 24` requests / `≤ $0.05` (zero held-out tuning).
+3. **M7 deployment prep & production hosting:** deploy worker co-located on LiveKit Cloud Agents (to avoid local-network v1/v0 signaling timeout retries) with `VOXRAFT_LIVEKIT_POOL_HTTP=1`, `VOXRAFT_LIVEKIT_FORCE_IPV4=1`, and `VOXRAFT_ENDPOINT_STRATEGY=adaptive`; reconcile `docs/deployment.md` and add Dependabot/supply-chain scanners. *(No deployment performed; M7 not started.)*

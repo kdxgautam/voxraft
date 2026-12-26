@@ -1,6 +1,15 @@
 # Voxraft LiveKit handoff
 
-**Current status (23 December 2026):** **M5 live planner (`gpt-5.4-mini`), Proposal A (startup & cleanup ABBA), and Proposal B (4-room endpointing ABBA) complete and PASS** (`9` sanitized MLflow runs, **`8/8` live Cloud rooms cleaned up without emergency deletion**, `0` xfails, **N6 PASS**). Only **Proposal C** (unseen-entity & multi-speaker challenge recordings) remains pending user-provided consented audio. No deployment performed and **M6 has not started.** See [M5 optimization](m5-optimization.md), [M5 evaluation](m5-evaluation.md), and [readiness](readiness.md). Prior milestone history is preserved below.
+**Current status (26 December 2026):** **M0–M5 checkpointed on `main` (`492a5a5`) and M6 release-candidate hardening complete (offline + live Docker `postgres:16-alpine`).** `0` xfails, **`244` backend/evals passed**, **`4/4` PG16 passed** (incl. `BIGINT` schema + concurrent `PROJECT_LIMIT=10` lock), **`55` worker passed**, **`293` frontend passed**, **`C9` sentinel scan clean**, **N6 PASS**, and **Proposals A & B PASS** (`8/8` live Cloud rooms cleaned up without emergency deletion). **Proposal C** (unseen-entity & multi-speaker recordings) and optional `dev`-only live planner re-check remain pending user input/approval. No deployment, no `git push`, and **M7 has not started.** See [M6 hardening](m6-hardening.md), [M5 evaluation](m5-evaluation.md), and [readiness](readiness.md). Prior milestone history is preserved below.
+
+## December 26 M6 hardening update
+
+- **M0–M5 local git checkpoint:** committed cleanly at `492a5a5` (`163` files; zero secrets/artifacts/audio).
+- **Dev-split planner prompt & eval harness (zero held-out tuning):** added `'before'→'left'` / `'after'→'right'` and `'connect A to B'` direction/arrowhead guidance in `backend/main.py`; added 2-step `intent_suggestion` re-plan and `sceneEquivalent` reporting in `evals/livekit/m5_planner_eval.py`.
+- **Security & reliability hardening:** `SEC-03` (`sign-in-account:{email}:{ip}` + global-first quota ordering across auth/AI/transcribe/LiveKit/legacy WS), `SEC-10` residual (production rejects `GNANI_MOCK_TRANSCRIPT`), `REL-06` (`BIGINT` timestamps + PostgreSQL `SELECT ... FOR UPDATE` on `create_project`), `REL-11` (`X-Request-Id` + redacted structured JSON error logs on `401/403/413/429/5xx`), `REL-08` CI updates (`postgres:16-alpine` job + evals + dataset freeze check), `C9` sentinel secret scan, and offline `R5` 200-command concurrent load test. Full details in [m6-hardening.md](m6-hardening.md).
+- **Verification:** `npm run typecheck && npx vitest run && npm run build` (**35/36 files, 293/294 tests, 13.45 s**), `commandEval` (**106/106**), `test_m3_mutation_smoke.mjs` (**5/5**), `backend/tests evals/livekit/` (**244 passed, 4 skipped, 0 xfailed**), Docker `postgres:16-alpine` (**4/4 passed**, `4.76 s`, container removed), `voice_agent/tests` (**55 passed**), `eval_baseline.py run --split all` (`70` pass, `3` `knownGapFixed`, `2` `knownGap`, `21` skipped, `0` failures), `freeze.py`, `validate`, `audio-check`, and `verify_dispatch.py` all green.
+
+---
 
 ## December 23 M5 external validation update
 

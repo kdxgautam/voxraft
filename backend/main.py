@@ -123,15 +123,34 @@ async def reject_cross_origin_writes(request: Request, call_next):
     return await call_next(request)
 
 
+def _redact_log_path(path: str) -> str:
+    path = re.sub(r'(/api/shared/)[^/?#]+', r'\1[redacted]', path)
+    return re.sub(r'(/share/)[^/?#]+', r'\1[redacted]', path)
+
+
 @app.middleware('http')
 async def security_headers(request: Request, call_next):
+    import time as _time
+    from uuid import uuid4 as _uuid4
+    request_id = _uuid4().hex[:16]
+    started = _time.perf_counter()
     response = await call_next(request)
+    response.headers['X-Request-Id'] = request_id
     if request.url.scheme == 'https':
         response.headers['Strict-Transport-Security'] = 'max-age=31536000'
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     response.headers['Permissions-Policy'] = 'camera=(), geolocation=(), microphone=(self)'
     response.headers['Content-Security-Policy'] = "frame-ancestors 'none'"
+    if response.status_code in (401, 403, 413, 429, 500, 502, 503, 504):
+        logging.getLogger('uvicorn.error').warning(json.dumps({
+            'event': 'http.error',
+            'requestId': request_id,
+            'method': request.method,
+            'path': _redact_log_path(request.url.path),
+            'status': response.status_code,
+            'durationMs': round((_time.perf_counter() - started) * 1000, 1),
+        }))
     return response
 
 
@@ -141,15 +160,15 @@ async def health():
 
 
 def ai_quota(user: dict = Depends(require_user)):
-    check_rate_limit(f'ai-day:{user["id"]}', 20, 86400, 'Daily AI limit reached. Try again in 24 hours.')
     check_rate_limit('ai-day:global', 200, 86400, 'Voxraft has reached today\'s AI limit. Please try again later.')
-    check_rate_limit(f'ai:{user["id"]}', 60, 3600)
     check_rate_limit('ai:global', 300, 3600)
+    check_rate_limit(f'ai-day:{user["id"]}', 20, 86400, 'Daily AI limit reached. Try again in 24 hours.')
+    check_rate_limit(f'ai:{user["id"]}', 60, 3600)
 
 
 def transcription_quota(user: dict = Depends(require_user)):
-    check_rate_limit(f'transcribe:{user["id"]}', 60, 3600)
     check_rate_limit('transcribe:global', 300, 3600)
+    check_rate_limit(f'transcribe:{user["id"]}', 60, 3600)
 
 
 @app.post("/api/review", dependencies=[Depends(ai_quota)])
@@ -802,7 +821,7 @@ async def llm_plan_detail(request: PlanRequest, before_model: Callable[[], None]
               "For connected or unconnected descriptions, check the edges and never guess which duplicate node to edit. "
               "For MOVE_NODE, infer the intended spatial relationship and express it as above, below, left, or right; "
               "set relativeTo to the reference node when one is named. "
-              "Use MOVE_NODE for placement requests, including 'put X before Y'. Use INSERT_BETWEEN only when the "
+              "Use MOVE_NODE for placement requests, including 'put X before Y'; map 'before' to 'left' and 'after' to 'right'. Use INSERT_BETWEEN only when the "
               "user explicitly asks to insert a new component between two connected components. "
               "In confirmed Architecture, identify each distinct requested component and create one ADD_NODE per component. "
               "Speech transcripts may omit commas or 'and' between adjacent component names; use the component names and "
@@ -812,6 +831,7 @@ async def llm_plan_detail(request: PlanRequest, before_model: Callable[[], None]
               "the user means instead of guessing. "
               "Every action MUST include type. Shapes may only be rectangle, ellipse, diamond, or cylinder. Roles may be component, database, topic, note, process, decision, start, or end. Relations may be connection, branch, association, parent_child, or sequence. Arrowhead may be arrow or none. Use roles only when explicitly requested or established by diagram type. Use the explicitly requested shape for create or edit commands; otherwise keep the existing shape when editing. On an undecided or Mixed canvas, create neutral rectangles with no role unless the user explicitly specifies one or a typed container supplies a type; never infer a database cylinder from its label. In Architecture, a named database can use a cylinder; in Mind map it remains a topic. In a mind map, 'add X under Y' means ADD_NODE X then ADD_EDGE Y to X with relation branch; 'move X under Y' means REPARENT_BRANCH. In Hierarchy, 'add X under Y' means ADD_NODE X then ADD_EDGE Y to X with relation parent_child; 'put X under Y' means REPARENT_BRANCH. Hierarchy nodes use neutral rectangles and parent-child edges without arrowheads. In Brainstorming, new nodes are neutral rectangular notes; leave their positions and groups alone unless the user asks. Connections are associations without arrows unless the user names another relationship. Never infer database symbols or dependencies from note labels. In Flowchart, steps are processes, start/end use ellipses, decisions use diamonds, ordered sequence arrows can loop, and decision branches need labels. Use parent_child for an explicitly stated parent relationship outside Mind map, sequence for an explicitly stated ordered step, connection for an architecture dependency, and association for a stated loose relationship. Ordinary mind-map cross-links use association. Never treat a spatial move as reparenting. "
               "Do not add edges unless the user asks for connections. "
+              "For 'connect A to B', set source to A and target to B in that stated direction; leave arrowhead null unless the user explicitly asks for an undirected line. "
               "Include null for unused optional action fields. "
               "Example output: {\"actions\":[{\"type\":\"ADD_NODE\",\"label\":\"Frontend\",\"shape\":\"rectangle\",\"color\":null}],\"question\":null}. "
               "No Excalidraw JSON, prose, or markdown.")

@@ -75,28 +75,30 @@ def init_db() -> None:
         raise RuntimeError("DATABASE_URL is required in production.")
     if production and not os.getenv("AUTH_SECRET_KEY", "").strip():
         raise RuntimeError("AUTH_SECRET_KEY is required in production.")
+    if production and os.getenv("GNANI_MOCK_TRANSCRIPT", "").strip():
+        raise RuntimeError("GNANI_MOCK_TRANSCRIPT cannot be enabled in production.")
     if any(item.strip() in {"*", "0.0.0.0/0", "::/0"} for item in os.getenv("FORWARDED_ALLOW_IPS", "").split(",")):
         raise RuntimeError("Trust only explicitly identified reverse proxies.")
     with closing(connect(schema=True)) as db, db:
         for query in ('''
             CREATE TABLE IF NOT EXISTS users (
               id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
-              created_at INTEGER NOT NULL
+              created_at BIGINT NOT NULL
             )
         ''', '''
             CREATE TABLE IF NOT EXISTS sessions (
               id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-              expires_at INTEGER NOT NULL
+              expires_at BIGINT NOT NULL
             )
         ''', '''
             CREATE TABLE IF NOT EXISTS projects (
               user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-              body TEXT NOT NULL, updated_at INTEGER NOT NULL
+              body TEXT NOT NULL, updated_at BIGINT NOT NULL
             )
         ''', '''
             CREATE TABLE IF NOT EXISTS diagram_projects (
               id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-              name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+              name TEXT NOT NULL, body TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL
             )
         ''', '''
             CREATE INDEX IF NOT EXISTS diagram_projects_owner_updated ON diagram_projects(user_id, updated_at DESC)
@@ -104,17 +106,17 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS diagram_shares (
               project_id TEXT PRIMARY KEY REFERENCES diagram_projects(id) ON DELETE CASCADE,
               user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-              token TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL
+              token TEXT NOT NULL UNIQUE, created_at BIGINT NOT NULL
             )
         ''', '''
             CREATE TABLE IF NOT EXISTS request_limits (
-              key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL
+              key TEXT PRIMARY KEY, window_start BIGINT NOT NULL, count INTEGER NOT NULL
             )
         ''', '''
             CREATE INDEX IF NOT EXISTS request_limits_window ON request_limits(window_start)
         ''', '''
             CREATE TABLE IF NOT EXISTS voice_sessions (
-              user_id TEXT NOT NULL, slot INTEGER NOT NULL, token TEXT NOT NULL, expires_at INTEGER NOT NULL,
+              user_id TEXT NOT NULL, slot INTEGER NOT NULL, token TEXT NOT NULL, expires_at BIGINT NOT NULL,
               PRIMARY KEY(user_id, slot)
             )
         '''):
@@ -228,8 +230,8 @@ def require_ws_user(websocket: WebSocket) -> dict[str, str]:
 @router.post('/auth/sign-up', status_code=201)
 def sign_up(credentials: Credentials, request: Request, response: Response):
     email = normalized_email(credentials.email)
-    check_rate_limit(f'sign-up:{request.client.host if request.client else "unknown"}', 5, 3600)
     check_rate_limit('sign-up:global', 100, 3600)
+    check_rate_limit(f'sign-up:{request.client.host if request.client else "unknown"}', 5, 3600)
     if len(credentials.password) < 12:
         raise HTTPException(422, 'Use a password with at least 12 characters.')
     user_id = uuid.uuid4().hex
@@ -246,9 +248,10 @@ def sign_up(credentials: Credentials, request: Request, response: Response):
 @router.post('/auth/sign-in')
 def sign_in(credentials: Credentials, request: Request, response: Response):
     email = normalized_email(credentials.email)
-    check_rate_limit(f'sign-in-ip:{request.client.host if request.client else "unknown"}', 30, 300)
-    check_rate_limit(f'sign-in-account:{email}', 10, 300)
+    ip = request.client.host if request.client else 'unknown'
     check_rate_limit('sign-in:global', 300, 300)
+    check_rate_limit(f'sign-in-ip:{ip}', 30, 300)
+    check_rate_limit(f'sign-in-account:{email}:{ip}', 10, 300)
     with closing(connect()) as db:
         row = execute(db, 'SELECT * FROM users WHERE email = ?', (email,)).fetchone()
     if not _passwords.verify(credentials.password, row['password_hash'] if row else _dummy_hash) or not row:
@@ -370,6 +373,9 @@ def create_project(body: dict, user: dict[str, str] = Depends(require_user)):
         raise HTTPException(422, 'Enter a diagram name up to 100 characters.')
     project_id, updated = uuid.uuid4().hex, int(time.time())
     with closing(connect()) as db, db:
+        if not isinstance(db, sqlite3.Connection):
+            # Serialize per-user diagram count checks on PostgreSQL to enforce PROJECT_LIMIT atomically.
+            execute(db, 'SELECT id FROM users WHERE id = ? FOR UPDATE', (user['id'],)).fetchone()
         result = execute(db, '''INSERT INTO diagram_projects (id, user_id, name, body, created_at, updated_at)
                              SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM diagram_projects WHERE user_id = ?) < ?''',
                          (project_id, user['id'], name.strip(), encoded, updated, updated, user['id'], PROJECT_LIMIT))

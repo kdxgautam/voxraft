@@ -215,9 +215,9 @@ def _claim(body, uid, sid):
                 return dict(existing)
             raise HTTPException(409, 'Voice session already started or ended.')
     try:
+        auth.check_rate_limit('voice-start:global', 60, 3600)
         auth.check_rate_limit(f'voice-day:{uid}', 5, 86400)
         auth.check_rate_limit(f'voice-start:{uid}', 10, 3600)
-        auth.check_rate_limit('voice-start:global', 60, 3600)
         lease = auth.reserve_voice(uid)
         if not lease:
             raise HTTPException(429, 'Two voice sessions are already active.')

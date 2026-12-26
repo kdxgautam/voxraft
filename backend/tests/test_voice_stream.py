@@ -74,7 +74,8 @@ def test_stream_reconnects_and_recovers(monkeypatch):
     asyncio.run(asyncio.wait_for(relay.voice_stream(socket,{'id':'test'}),timeout=5))
     assert [item['type'] for item in socket.messages] == ['reconnecting','ready','completed']
     assert len(calls)==2
-    assert rate_limits[0][:3] == ('voice-day:test',5,86400)
+    assert rate_limits[0][:3] == ('voice-start:global',60,3600)
+    assert rate_limits[1][:3] == ('voice-day:test',5,86400)
     assert relay.VOICE_SESSION_SECONDS == 180
     assert all(stream.options['language_code']=='en-IN' and stream.options['format']=='transcribe' for stream in calls)
     assert all(stream.options['keywords']==['Payments API','Redis'] for stream in calls)

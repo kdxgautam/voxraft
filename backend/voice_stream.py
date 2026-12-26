@@ -114,9 +114,9 @@ async def voice_stream(websocket: WebSocket, user: dict = Depends(require_ws_use
         return
     await websocket.accept()
     try:
+        check_rate_limit('voice-start:global', 60, 3600)
         check_rate_limit(f'voice-day:{user["id"]}', 5, 86400, "Daily voice limit reached. Try again in 24 hours.")
         check_rate_limit(f'voice-start:{user["id"]}', 10, 3600)
-        check_rate_limit('voice-start:global', 60, 3600)
     except HTTPException as exc:
         await websocket.send_json({"type": "limit", "message": str(exc.detail)})
         await websocket.close()
