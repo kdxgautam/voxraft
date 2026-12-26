@@ -1,0 +1,728 @@
+{
+  "schemaVersion": "1",
+  "group": "structure",
+  "cases": [
+    {
+      "id": "cmd-nested_containers-001",
+      "category": "nested_containers",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Nest one top-level container inside another.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-flat-containers"
+      },
+      "steps": [
+        {
+          "say": "Put Backend container inside Data"
+        }
+      ],
+      "backendResponses": {
+        "Put Backend container inside Data": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "NEST_CONTAINER",
+              "container": "Backend",
+              "parent": "Data"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "NEST_CONTAINER",
+          "container": "Backend",
+          "parent": "Data"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "containerParent",
+          "name": "Backend",
+          "parent": "Data"
+        },
+        {
+          "op": "containerMembers",
+          "name": "Backend",
+          "labels": [
+            "Auth Service",
+            "Order Service"
+          ]
+        },
+        {
+          "op": "nodeCount",
+          "value": 3
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-nested_containers-002",
+      "category": "nested_containers",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Moving a nested container moves only its own members, not blocks of the parent.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-containers"
+      },
+      "steps": [
+        {
+          "say": "Move Backend container below"
+        }
+      ],
+      "backendResponses": {
+        "Move Backend container below": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "MOVE_CONTAINER",
+              "container": "Backend",
+              "direction": "below"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "MOVE_CONTAINER",
+          "container": "Backend",
+          "direction": "below"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "Auth Service",
+          "rel": "below",
+          "b": "API Gateway"
+        },
+        {
+          "op": "delta",
+          "node": "Auth Service",
+          "dx": 0,
+          "dy": 160
+        },
+        {
+          "op": "delta",
+          "node": "Order Service",
+          "dx": 0,
+          "dy": 160
+        },
+        {
+          "op": "positionUnchanged",
+          "node": "API Gateway"
+        },
+        {
+          "op": "positionUnchanged",
+          "node": "PostgreSQL"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-nested_containers-003",
+      "category": "nested_containers",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Take a nested container out of its parent; its blocks stay in it.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-containers"
+      },
+      "steps": [
+        {
+          "say": "Take Backend container out of Platform"
+        }
+      ],
+      "backendResponses": {
+        "Take Backend container out of Platform": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UNNEST_CONTAINER",
+              "container": "Backend"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "UNNEST_CONTAINER",
+          "container": "Backend"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "containerParent",
+          "name": "Backend",
+          "parent": null
+        },
+        {
+          "op": "containerMembers",
+          "name": "Backend",
+          "labels": [
+            "Auth Service",
+            "Order Service"
+          ]
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-nested_containers-004",
+      "category": "nested_containers",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Create a new container whose content is an existing container (nesting by creation).",
+      "source": "backend/tests/test_container_plan.py",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-flat-containers"
+      },
+      "steps": [
+        {
+          "say": "Create Platform container containing Backend container"
+        }
+      ],
+      "backendResponses": {
+        "Create Platform container containing Backend container": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "CREATE_CONTAINER",
+              "name": "Platform",
+              "targets": [],
+              "childContainers": [
+                "Backend"
+              ]
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "CREATE_CONTAINER",
+          "name": "Platform",
+          "childContainers": [
+            "Backend"
+          ]
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "containerParent",
+          "name": "Backend",
+          "parent": "Platform"
+        },
+        {
+          "op": "containerMembers",
+          "name": "Backend",
+          "labels": [
+            "Auth Service",
+            "Order Service"
+          ]
+        },
+        {
+          "op": "nodeCount",
+          "value": 3
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-nested_containers-005",
+      "category": "nested_containers",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Rename a container; its members and parent are unchanged.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-containers"
+      },
+      "steps": [
+        {
+          "say": "Rename Backend container to Services"
+        }
+      ],
+      "backendResponses": {
+        "Rename Backend container to Services": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "RENAME_CONTAINER",
+              "container": "Backend",
+              "name": "Services"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "RENAME_CONTAINER",
+          "container": "Backend",
+          "name": "Services"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noContainer",
+          "name": "Backend"
+        },
+        {
+          "op": "containerMembers",
+          "name": "Services",
+          "labels": [
+            "Auth Service",
+            "Order Service"
+          ]
+        },
+        {
+          "op": "containerParent",
+          "name": "Services",
+          "parent": "Platform"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-nested_containers-006",
+      "category": "nested_containers",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Deleting a container removes only the boundary; its blocks remain on the canvas.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-containers"
+      },
+      "steps": [
+        {
+          "say": "Delete Backend container"
+        }
+      ],
+      "backendResponses": {
+        "Delete Backend container": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "DELETE_CONTAINER",
+              "container": "Backend"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "DELETE_CONTAINER",
+          "container": "Backend"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noContainer",
+          "name": "Backend"
+        },
+        {
+          "op": "nodeCount",
+          "value": 4
+        },
+        {
+          "op": "hasNode",
+          "label": "Auth Service"
+        },
+        {
+          "op": "hasNode",
+          "label": "Order Service"
+        },
+        {
+          "op": "edgeCount",
+          "value": 2
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-compound-001",
+      "category": "compound",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Create a block and connect it in one sentence; the new block is referenced by name in the same batch and the batch is one undo step.",
+      "source": "src/targetResolver.test.ts#checks edge endpoints while allowing references to nodes added earlier in a batch",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Add Redis and connect it to Frontend"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis and connect it to Frontend": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            },
+            {
+              "type": "ADD_EDGE",
+              "source": "Redis",
+              "target": "Frontend"
+            }
+          ],
+          "question": null,
+          "served": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            },
+            {
+              "type": "ADD_EDGE",
+              "source": "Redis",
+              "target": "front"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis"
+        },
+        {
+          "type": "ADD_EDGE",
+          "source": "Redis",
+          "target": "front"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Redis"
+        },
+        {
+          "op": "hasEdge",
+          "from": "Redis",
+          "to": "Frontend"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        },
+        {
+          "op": "nodeCount",
+          "value": 5
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-compound-002",
+      "category": "compound",
+      "difficulty": "hard",
+      "split": "heldout",
+      "description": "Style and move in one sentence (\"it\" refers to Frontend); both effects land as a single undo step.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Make Frontend blue and move it above API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Make Frontend blue and move it above API Gateway": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "front",
+              "color": "blue"
+            },
+            {
+              "type": "MOVE_NODE",
+              "target": "front",
+              "direction": "above",
+              "relativeTo": "gate"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "color": "blue"
+        },
+        {
+          "type": "MOVE_NODE",
+          "target": "Frontend",
+          "direction": "above",
+          "relativeTo": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "Frontend",
+          "prop": "color",
+          "value": "blue"
+        },
+        {
+          "op": "relative",
+          "a": "Frontend",
+          "rel": "above",
+          "b": "API Gateway"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-compound-003",
+      "category": "compound",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Rename and recolour the same block in one sentence.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Rename Frontend to Web App and color it green"
+        }
+      ],
+      "backendResponses": {
+        "Rename Frontend to Web App and color it green": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "front",
+              "label": "Web App"
+            },
+            {
+              "type": "UPDATE_NODE",
+              "target": "front",
+              "color": "green"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "label": "Web App"
+        },
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "color": "green"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Web App"
+        },
+        {
+          "op": "nodeProp",
+          "node": "Web App",
+          "prop": "color",
+          "value": "green"
+        },
+        {
+          "op": "noNode",
+          "label": "Frontend"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-compound-004",
+      "category": "compound",
+      "difficulty": "hard",
+      "split": "heldout",
+      "description": "Compound request missing the connection target: the planner asks one specific question instead of guessing; nothing changes.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Add Redis and connect it"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis and connect it": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [],
+          "question": "What should Redis connect to?"
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "question",
+        "questionContains": "connect to"
+      },
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-compound-005",
+      "category": "compound",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Compound request on an undecided canvas: the backend first returns an intent suggestion (Architecture), the client re-plans with that type confirmed, and the planner produces the edits. The two-step confirmation flow is not modelled by the offline harness.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Add Redis and connect it to Frontend"
+        }
+      ],
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis"
+        },
+        {
+          "type": "ADD_EDGE",
+          "source": "Redis",
+          "target": "front"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Redis"
+        },
+        {
+          "op": "hasEdge",
+          "from": "Redis",
+          "to": "Frontend"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": false,
+      "executableIn": [],
+      "knownGap": false,
+      "notes": "Observed offline: plan() returns intent_suggestion type=architecture with zero provider calls for this text on an undecided canvas. The follow-up planner call is not evaluated."
+    }
+  ]
+}

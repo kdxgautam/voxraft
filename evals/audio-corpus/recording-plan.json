@@ -1,0 +1,337 @@
+{
+  "status": "plan_only_no_audio",
+  "count": 30,
+  "prompts": [
+    {
+      "slot": "rec-0001",
+      "caseId": "cmd-ambiguous_reference-002",
+      "category": "ambiguous_reference",
+      "split": "dev",
+      "spokenSegments": [
+        "Make the database orange"
+      ],
+      "promptText": "Make the database orange",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0002",
+      "caseId": "cmd-compound-001",
+      "category": "compound",
+      "split": "dev",
+      "spokenSegments": [
+        "Add Redis and connect it to Frontend"
+      ],
+      "promptText": "Add Redis and connect it to Frontend",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0003",
+      "caseId": "cmd-concurrent_edit-001",
+      "category": "concurrent_edit",
+      "split": "dev",
+      "spokenSegments": [
+        "Rename Frontend to Web App"
+      ],
+      "promptText": "Rename Frontend to Web App",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0004",
+      "caseId": "cmd-connection-001",
+      "category": "connection",
+      "split": "dev",
+      "spokenSegments": [
+        "Connect Frontend to Auth Service"
+      ],
+      "promptText": "Connect Frontend to Auth Service",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0005",
+      "caseId": "cmd-correction-001",
+      "category": "correction",
+      "split": "dev",
+      "spokenSegments": [
+        "No, put it above the API Gateway"
+      ],
+      "promptText": "No, put it above the API Gateway",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0006",
+      "caseId": "cmd-creation_multi-002",
+      "category": "creation_multi",
+      "split": "dev",
+      "spokenSegments": [
+        "Create front end API gateway, auth service, order service, and PostgreSQL database."
+      ],
+      "promptText": "Create front end API gateway, auth service, order service, and PostgreSQL database.",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0007",
+      "caseId": "cmd-creation_simple-001",
+      "category": "creation_simple",
+      "split": "dev",
+      "spokenSegments": [
+        "Add Redis"
+      ],
+      "promptText": "Add Redis",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0008",
+      "caseId": "cmd-duplicate_delivery-001",
+      "category": "duplicate_delivery",
+      "split": "dev",
+      "spokenSegments": [
+        "Add Redis"
+      ],
+      "promptText": "Add Redis",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0009",
+      "caseId": "cmd-duplicate_labels-001",
+      "category": "duplicate_labels",
+      "split": "dev",
+      "spokenSegments": [
+        "Remove the authentication service which isn't connected to any other block."
+      ],
+      "promptText": "Remove the authentication service which isn't connected to any other block.",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0010",
+      "caseId": "cmd-fragment-001",
+      "category": "fragment",
+      "split": "dev",
+      "spokenSegments": [
+        "Move the",
+        "API Gateway above the database"
+      ],
+      "promptText": "Move the API Gateway above the database",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0011",
+      "caseId": "cmd-nested_containers-001",
+      "category": "nested_containers",
+      "split": "dev",
+      "spokenSegments": [
+        "Put Backend container inside Data"
+      ],
+      "promptText": "Put Backend container inside Data",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0012",
+      "caseId": "cmd-rename_style-001",
+      "category": "rename_style",
+      "split": "dev",
+      "spokenSegments": [
+        "Rename Frontend to Web App"
+      ],
+      "promptText": "Rename Frontend to Web App",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0013",
+      "caseId": "cmd-review_design-001",
+      "category": "review_design",
+      "split": "dev",
+      "spokenSegments": [
+        "Review this diagram"
+      ],
+      "promptText": "Review this diagram",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0014",
+      "caseId": "cmd-selection_reference-001",
+      "category": "selection_reference",
+      "split": "dev",
+      "spokenSegments": [
+        "Make this blue"
+      ],
+      "promptText": "Make this blue",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0015",
+      "caseId": "cmd-spatial-001",
+      "category": "spatial",
+      "split": "dev",
+      "spokenSegments": [
+        "Put the frontend before the API gateway."
+      ],
+      "promptText": "Put the frontend before the API gateway.",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0016",
+      "caseId": "cmd-undo_redo-002",
+      "category": "undo_redo",
+      "split": "dev",
+      "spokenSegments": [
+        "redo"
+      ],
+      "promptText": "redo",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0017",
+      "caseId": "cmd-unsupported-002",
+      "category": "unsupported",
+      "split": "dev",
+      "spokenSegments": [
+        "Make me a sandwich"
+      ],
+      "promptText": "Make me a sandwich",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0018",
+      "caseId": "cmd-ambiguous_reference-004",
+      "category": "ambiguous_reference",
+      "split": "dev",
+      "spokenSegments": [
+        "Connect the database to the API"
+      ],
+      "promptText": "Connect the database to the API",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0019",
+      "caseId": "cmd-compound-003",
+      "category": "compound",
+      "split": "dev",
+      "spokenSegments": [
+        "Rename Frontend to Web App and color it green"
+      ],
+      "promptText": "Rename Frontend to Web App and color it green",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0020",
+      "caseId": "cmd-concurrent_edit-002",
+      "category": "concurrent_edit",
+      "split": "dev",
+      "spokenSegments": [
+        "Rename Frontend to Web App"
+      ],
+      "promptText": "Rename Frontend to Web App",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0021",
+      "caseId": "cmd-connection-002",
+      "category": "connection",
+      "split": "dev",
+      "spokenSegments": [
+        "Connect frontend to gateway and gateway to auth service"
+      ],
+      "promptText": "Connect frontend to gateway and gateway to auth service",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0022",
+      "caseId": "cmd-correction-002",
+      "category": "correction",
+      "split": "dev",
+      "spokenSegments": [
+        "No, use Redis instead"
+      ],
+      "promptText": "No, use Redis instead",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0023",
+      "caseId": "cmd-creation_multi-003",
+      "category": "creation_multi",
+      "split": "dev",
+      "spokenSegments": [
+        "Create front end API gateway, auth service, order service, and PostgreSQL database."
+      ],
+      "promptText": "Create front end API gateway, auth service, order service, and PostgreSQL database.",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0024",
+      "caseId": "cmd-creation_simple-004",
+      "category": "creation_simple",
+      "split": "dev",
+      "spokenSegments": [
+        "Add a Redis cache for session storage"
+      ],
+      "promptText": "Add a Redis cache for session storage",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0025",
+      "caseId": "cmd-duplicate_delivery-003",
+      "category": "duplicate_delivery",
+      "split": "dev",
+      "spokenSegments": [
+        "Add Redis"
+      ],
+      "promptText": "Add Redis",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0026",
+      "caseId": "cmd-duplicate_labels-003",
+      "category": "duplicate_labels",
+      "split": "dev",
+      "spokenSegments": [
+        "Make the Authentication Services connected to Redis orange"
+      ],
+      "promptText": "Make the Authentication Services connected to Redis orange",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0027",
+      "caseId": "cmd-fragment-002",
+      "category": "fragment",
+      "split": "dev",
+      "spokenSegments": [
+        "Move the"
+      ],
+      "promptText": "Move the",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0028",
+      "caseId": "cmd-nested_containers-003",
+      "category": "nested_containers",
+      "split": "dev",
+      "spokenSegments": [
+        "Take Backend container out of Platform"
+      ],
+      "promptText": "Take Backend container out of Platform",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0029",
+      "caseId": "cmd-rename_style-003",
+      "category": "rename_style",
+      "split": "dev",
+      "spokenSegments": [
+        "Make the API Gateway a diamond"
+      ],
+      "promptText": "Make the API Gateway a diamond",
+      "recordingStatus": "planned"
+    },
+    {
+      "slot": "rec-0030",
+      "caseId": "cmd-review_design-002",
+      "category": "review_design",
+      "split": "dev",
+      "spokenSegments": [
+        "Make this diagram easier to read"
+      ],
+      "promptText": "Make this diagram easier to read",
+      "recordingStatus": "planned"
+    }
+  ]
+}

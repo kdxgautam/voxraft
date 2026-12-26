@@ -1,0 +1,47 @@
+{
+  "name": "arch-flat-containers",
+  "description": "Architecture canvas with two sibling top-level containers: Backend (Auth Service, Order Service) and Data (PostgreSQL).",
+  "context": {
+    "type": "architecture",
+    "purpose": ""
+  },
+  "nodes": [
+    {
+      "id": "auth",
+      "label": "Auth Service",
+      "x": 80,
+      "y": 100
+    },
+    {
+      "id": "orders",
+      "label": "Order Service",
+      "x": 390,
+      "y": 100
+    },
+    {
+      "id": "pg",
+      "label": "PostgreSQL",
+      "x": 700,
+      "y": 100,
+      "shape": "cylinder"
+    }
+  ],
+  "edges": [],
+  "containers": [
+    {
+      "id": "backend",
+      "name": "Backend",
+      "nodeIds": [
+        "auth",
+        "orders"
+      ]
+    },
+    {
+      "id": "data",
+      "name": "Data",
+      "nodeIds": [
+        "pg"
+      ]
+    }
+  ]
+}

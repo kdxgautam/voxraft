@@ -61,8 +61,22 @@ def execute(db: Any, query: str, params: tuple = ()) -> Any:
     return db.execute(query if isinstance(db, sqlite3.Connection) else query.replace('?', '%s'), params)
 
 
+def production_mode() -> bool:
+    mode = os.getenv("VOXRAFT_ENV", "").strip()
+    if mode not in ("", "production", "development"):
+        raise RuntimeError("Invalid VOXRAFT_ENV")
+    return mode == "production" or bool(os.getenv("K_SERVICE")) or (bool(os.getenv("STATIC_DIR")) and mode != "development")
+
+
 def init_db() -> None:
     secret_key()
+    production = production_mode()
+    if production and not os.getenv("DATABASE_URL", "").strip():
+        raise RuntimeError("DATABASE_URL is required in production.")
+    if production and not os.getenv("AUTH_SECRET_KEY", "").strip():
+        raise RuntimeError("AUTH_SECRET_KEY is required in production.")
+    if any(item.strip() in {"*", "0.0.0.0/0", "::/0"} for item in os.getenv("FORWARDED_ALLOW_IPS", "").split(",")):
+        raise RuntimeError("Trust only explicitly identified reverse proxies.")
     with closing(connect(schema=True)) as db, db:
         for query in ('''
             CREATE TABLE IF NOT EXISTS users (
@@ -175,7 +189,7 @@ def set_session(response: Response, request: Request, user_id: str) -> None:
     token = jwt.encode({'sub': user_id, 'jti': token_id, 'iss': ISSUER, 'aud': AUDIENCE,
                         'iat': datetime.now(timezone.utc), 'exp': datetime.now(timezone.utc) + timedelta(seconds=SESSION_SECONDS)},
                        secret_key(), algorithm='HS256')
-    secure = request.url.scheme == 'https' or request.headers.get('x-forwarded-proto') == 'https'
+    secure = production_mode() or request.url.scheme == 'https'
     response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, secure=secure, samesite='lax', path='/')
 
 
@@ -254,12 +268,16 @@ def sign_out(request: Request, response: Response, user: dict[str, str] = Depend
     if result:
         with closing(connect()) as db, db:
             execute(db, 'DELETE FROM sessions WHERE id = ? AND user_id = ?', (result[1], user['id']))
+        from livekit_sessions import revoke_sessions
+        revoke_sessions(user['id'])
     response.delete_cookie(COOKIE, path='/')
     return {'ok': True}
 
 
 @router.post('/auth/change-password')
 def change_password(body: PasswordChange, request: Request, response: Response, user: dict[str, str] = Depends(require_user)):
+    check_rate_limit(f'change-password-ip:{request.client.host if request.client else "unknown"}', 20, 300)
+    check_rate_limit(f'change-password:{user["id"]}', 10, 300)
     with closing(connect()) as db:
         row = execute(db, 'SELECT password_hash FROM users WHERE id = ?', (user['id'],)).fetchone()
     if not row or not _passwords.verify(body.current_password, row['password_hash']):
@@ -267,6 +285,8 @@ def change_password(body: PasswordChange, request: Request, response: Response, 
     with closing(connect()) as db, db:
         execute(db, 'UPDATE users SET password_hash = ? WHERE id = ?', (_passwords.hash(body.new_password), user['id']))
         execute(db, 'DELETE FROM sessions WHERE user_id = ?', (user['id'],))
+    from livekit_sessions import revoke_sessions
+    revoke_sessions(user['id'])
     set_session(response, request, user['id'])
     return {'ok': True}
 
@@ -396,6 +416,8 @@ def delete_diagram(project_id: str, user: dict[str, str] = Depends(require_user)
         result = execute(db, 'DELETE FROM diagram_projects WHERE id = ? AND user_id = ?', (project_id, user['id']))
         if not result.rowcount:
             raise HTTPException(404, 'Diagram not found.')
+    from livekit_sessions import revoke_sessions
+    revoke_sessions(user['id'], project_id)
     return {'ok': True}
 
 

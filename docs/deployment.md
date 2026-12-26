@@ -51,7 +51,7 @@ Add ordinary environment variables:
 
 | Variable | Value |
 | --- | --- |
-| `FORWARDED_ALLOW_IPS` | `*` |
+| `FORWARDED_ALLOW_IPS` | Explicit trusted ingress IPs only, after verifying header sanitization. Wildcard trust blocks startup. |
 | `GNANI_LANGUAGE` | `en-IN` |
 | `GNANI_MODEL` | `prisma-v3.0` |
 | `GNANI_STREAM_MODEL` | `prisma-v3.0` |
@@ -70,7 +70,7 @@ GitHub Actions runs three checks on pull requests and pushes to `main`:
 
 Protect `main` with a GitHub ruleset that requires all three checks. To release, wait for the checks to pass, open **Cloud Build → Triggers**, select the manual Voxraft trigger, click **Run**, and deploy the accepted `main` commit. Cloud Build must not deploy automatically on every push because its trigger does not wait for GitHub Actions.
 
-The API returns HTTP 429 when an account exceeds 60 AI feature requests, 600 diagram commands, or 60 REST transcriptions per hour. Local parser commands count only toward the diagram command limit. Voice is limited to 10 starts per account per hour, two concurrent sessions, and five minutes per session. Global hourly limits and account sign-up limits also apply. An account can hold up to 50 diagrams. Requests over 3.5 MB are rejected before parsing (16 MB for audio uploads). Set spending limits in the OpenAI and Gnani provider accounts as a second cap on charges.
+The API returns HTTP 429 when an account exceeds 60 AI feature requests, 600 diagram commands, or 60 REST transcriptions per hour. Local parser commands count only toward the diagram command limit. Voice is limited to 10 starts per account per hour, two concurrent sessions, and three minutes per session. Daily account caps of 20 AI requests and five voice starts, global limits and account sign-up limits also apply. An account can hold up to 10 diagrams. Requests over 3.5 MB are rejected before parsing (16 MB for audio uploads). Set spending limits in the OpenAI and Gnani provider accounts as a second cap on charges.
 
 ## Local production check
 

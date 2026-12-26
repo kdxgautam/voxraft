@@ -87,6 +87,32 @@ def test_fallback_rejects_negated_edits(monkeypatch):
     assert fallback('Remove the unconnected database') == [{'type':'DELETE_NODE','target':'unconnected database'}]
 
 
+def test_confirmed_canvas_rejects_negation_before_planner(monkeypatch):
+    async def forbidden(*_args, **_kwargs):
+        raise AssertionError('Negated edit reached planner')
+    monkeypatch.setattr(main, 'llm_plan_detail', forbidden)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(plan(PlanRequest(text='Do not delete the frontend', diagram_context={'type': 'architecture'}, nodes=[{'id': 'front', 'label': 'Frontend'}])))
+    assert error.value.status_code == 422
+
+
+def test_edge_delete_never_becomes_node_delete():
+    expected = [{'type': 'DELETE_EDGE', 'source': 'Frontend', 'target': 'Database'}]
+    assert fallback('Delete the arrow between Frontend and Database') == expected
+    assert asyncio.run(plan(PlanRequest(text='Delete the arrow between Frontend and Database', diagram_context={'type': None})))['actions'] == expected
+
+
+@pytest.mark.parametrize('text', ['Make me a sandwich', 'Make the diagram look nicer'])
+def test_unsupported_make_cannot_create_node(monkeypatch, text):
+    async def forbidden(*_args, **_kwargs):
+        raise AssertionError('Unsupported request reached planner')
+    monkeypatch.setattr(main, 'llm_plan_detail', forbidden)
+    with pytest.raises(ValueError): fallback(text)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(plan(PlanRequest(text=text, diagram_context={'type': 'architecture'})))
+    assert error.value.status_code == 422
+
+
 def test_edge_and_group_commands_are_validated():
     assert fallback('Disconnect Auth from Database') == [{'type': 'DELETE_EDGE', 'source': 'Auth', 'target': 'Database'}]
     assert fallback('Reverse that arrow') == [{'type': 'REVERSE_EDGE', 'edge': 'that arrow'}]

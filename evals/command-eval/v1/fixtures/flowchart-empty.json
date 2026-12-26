@@ -1,0 +1,10 @@
+{
+  "name": "flowchart-empty",
+  "description": "Blank canvas with Flowchart confirmed.",
+  "context": {
+    "type": "flowchart",
+    "purpose": ""
+  },
+  "nodes": [],
+  "edges": []
+}

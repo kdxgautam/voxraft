@@ -15,3 +15,6 @@ dist
 .playwright-mcp
 docs
 output
+voice_agent
+evals
+backend/data

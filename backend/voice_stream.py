@@ -1,6 +1,7 @@
 """Browser PCM relay for Gnani's VAD-driven realtime STT."""
 import asyncio
 import json
+import logging
 import os
 import time
 import uuid
@@ -80,9 +81,11 @@ async def read_browser(websocket: WebSocket, frames: asyncio.Queue[bytes], stopp
         stopped.set()
 
 
-async def send_audio(stream: GnaniSTTStreamClient, frames: asyncio.Queue[bytes]):
+async def send_audio(stream: GnaniSTTStreamClient, frames: asyncio.Queue[bytes], metrics: dict | None = None):
     while True:
         await stream.send_audio(await frames.get())
+        if metrics is not None:
+            metrics['sentFrames'] += 1
 
 
 async def forward_events(stream: GnaniSTTStreamClient, websocket: WebSocket, deduper: TranscriptDeduper, prefix: str = ""):
@@ -124,12 +127,18 @@ async def voice_stream(websocket: WebSocket, user: dict = Depends(require_ws_use
         await websocket.close()
         return
     slot, lease_token = reservation
+    try:
+        await relay_audio(websocket)
+    finally:
+        release_voice(user['id'], slot, lease_token)
+
+
+async def relay_audio(websocket: WebSocket):
     deadline = time.monotonic() + VOICE_SESSION_SECONDS
     key = os.getenv("GNANI_API_KEY", "").strip()
     if not key:
         await websocket.send_json({"type": "fallback", "message": "GNANI_API_KEY is missing."})
         await websocket.close()
-        release_voice(user['id'], slot, lease_token)
         return
     try:
         first = await asyncio.wait_for(websocket.receive(), timeout=2)
@@ -137,7 +146,6 @@ async def voice_stream(websocket: WebSocket, user: dict = Depends(require_ws_use
         first = {}
     if first.get("type") == "websocket.disconnect" or first.get("text") == "stop":
         await websocket.close()
-        release_voice(user['id'], slot, lease_token)
         return
     try:
         config = json.loads(first.get("text") or "{}")
@@ -163,6 +171,7 @@ async def voice_stream(websocket: WebSocket, user: dict = Depends(require_ws_use
                 sample_rate=16000,
             )
             sender = events = None
+            metrics = {'sentFrames': 0}
             connected = asyncio.create_task(stream.connect())
             try:
                 done, _ = await asyncio.wait({connected, reader}, timeout=min(12, max(0, deadline-time.monotonic())), return_when=asyncio.FIRST_COMPLETED)
@@ -176,7 +185,7 @@ async def voice_stream(websocket: WebSocket, user: dict = Depends(require_ws_use
                 while not frames.empty():
                     frames.get_nowait()
                 await websocket.send_json({"type": "ready", "sampleRate": 16000, "frameBytes": FRAME_BYTES})
-                sender = asyncio.create_task(send_audio(stream, frames))
+                sender = asyncio.create_task(send_audio(stream, frames, metrics))
                 events = asyncio.create_task(forward_events(stream, websocket, deduper, f"{session_id}-{generation}-"))
                 done, _ = await asyncio.wait({reader, sender, events}, timeout=max(0, deadline-time.monotonic()), return_when=asyncio.FIRST_COMPLETED)
                 if not done:
@@ -207,10 +216,12 @@ async def voice_stream(websocket: WebSocket, user: dict = Depends(require_ws_use
                         except asyncio.CancelledError:
                             pass
                 await stream.close()
+                logging.getLogger('uvicorn.error').info(json.dumps({
+                    'event': 'legacy.stt_stream_closed', 'sessionId': session_id,
+                    'generation': generation, 'sentFrames': metrics['sentFrames']}))
         if not stopped.is_set() and time.monotonic() >= deadline:
             await websocket.send_json({"type": "limit", "message": "Voice sessions are limited to 3 minutes."})
     finally:
-        release_voice(user['id'], slot, lease_token)
         stopped.set()
         if not reader.done():
             reader.cancel()

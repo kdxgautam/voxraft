@@ -1,0 +1,1344 @@
+{
+  "schemaVersion": "1",
+  "group": "editing",
+  "cases": [
+    {
+      "id": "cmd-connection-001",
+      "category": "connection",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Connect two existing, uniquely named blocks on Architecture: backend quick path resolves labels to node ids with no planner call.",
+      "source": "docs/evaluation-2026-11-15.md#Simple command latency improvement",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Connect Frontend to Auth Service"
+        }
+      ],
+      "backendResponses": {
+        "Connect Frontend to Auth Service": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_EDGE",
+              "source": "front",
+              "target": "auth"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "Frontend",
+          "target": "Auth Service"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "Frontend",
+          "target": "Auth Service"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasEdge",
+          "from": "Frontend",
+          "to": "Auth Service"
+        },
+        {
+          "op": "edgeCount",
+          "value": 3
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-002",
+      "category": "connection",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Two ordered connections in one sentence on Architecture (replay case). Planner returns labels; backend resolves unique labels to node ids.",
+      "source": "backend/replay_cases.json#multiple connections in order",
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": "architecture",
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            },
+            {
+              "id": "gate",
+              "label": "API Gateway",
+              "x": 390,
+              "y": 100
+            },
+            {
+              "id": "auth",
+              "label": "Auth Service",
+              "x": 700,
+              "y": 100
+            }
+          ],
+          "edges": []
+        }
+      },
+      "steps": [
+        {
+          "say": "Connect frontend to gateway and gateway to auth service"
+        }
+      ],
+      "backendResponses": {
+        "Connect frontend to gateway and gateway to auth service": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "ADD_EDGE",
+              "source": "Frontend",
+              "target": "API Gateway"
+            },
+            {
+              "type": "ADD_EDGE",
+              "source": "API Gateway",
+              "target": "Auth Service"
+            }
+          ],
+          "question": null,
+          "served": [
+            {
+              "type": "ADD_EDGE",
+              "source": "front",
+              "target": "gate"
+            },
+            {
+              "type": "ADD_EDGE",
+              "source": "gate",
+              "target": "auth"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "front",
+          "target": "gate"
+        },
+        {
+          "type": "ADD_EDGE",
+          "source": "gate",
+          "target": "auth"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasEdge",
+          "from": "Frontend",
+          "to": "API Gateway"
+        },
+        {
+          "op": "hasEdge",
+          "from": "API Gateway",
+          "to": "Auth Service"
+        },
+        {
+          "op": "edgeCount",
+          "value": 2
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-003",
+      "category": "connection",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Disconnect on a confirmed Architecture canvas has no quick path, so the planner is used (authored response).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Disconnect Frontend from API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Disconnect Frontend from API Gateway": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "DELETE_EDGE",
+              "source": "front",
+              "target": "gate"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "DELETE_EDGE",
+          "source": "Frontend",
+          "target": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noEdge",
+          "from": "Frontend",
+          "to": "API Gateway"
+        },
+        {
+          "op": "edgeCount",
+          "value": 1
+        },
+        {
+          "op": "nodeCount",
+          "value": 4
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-004",
+      "category": "connection",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Disconnect on an undecided canvas is handled by the neutral-canvas local parser.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Disconnect Frontend from API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Disconnect Frontend from API Gateway": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "DELETE_EDGE",
+              "source": "Frontend",
+              "target": "API Gateway"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "DELETE_EDGE",
+          "source": "Frontend",
+          "target": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noEdge",
+          "from": "Frontend",
+          "to": "API Gateway"
+        },
+        {
+          "op": "edgeCount",
+          "value": 0
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-005",
+      "category": "connection",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Connect two multi-word block names on Architecture through the quick path.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Connect the API Gateway to PostgreSQL Database"
+        }
+      ],
+      "backendResponses": {
+        "Connect the API Gateway to PostgreSQL Database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_EDGE",
+              "source": "gate",
+              "target": "db"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "API Gateway",
+          "target": "PostgreSQL Database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasEdge",
+          "from": "API Gateway",
+          "to": "PostgreSQL Database"
+        },
+        {
+          "op": "edgeCount",
+          "value": 3
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-006",
+      "category": "connection",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Connect to a block that does not exist: the planner (authored) echoes the unknown name, the engine rejects it, and the scene is untouched.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Connect Frontend to Billing Service"
+        }
+      ],
+      "backendResponses": {
+        "Connect Frontend to Billing Service": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "ADD_EDGE",
+              "source": "front",
+              "target": "Billing Service"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "Frontend",
+          "target": "Billing Service"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        },
+        {
+          "op": "canUndo",
+          "value": false
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "couldn't find"
+      },
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-007",
+      "category": "connection",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Reverse the selected arrow: planner keeps the phrase \"this arrow\" and the client binds it to the selected edge.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "selection": {
+        "nodes": [],
+        "edge": "e1"
+      },
+      "steps": [
+        {
+          "say": "Reverse this arrow"
+        }
+      ],
+      "backendResponses": {
+        "Reverse this arrow": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "REVERSE_EDGE",
+              "edge": "this arrow"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "REVERSE_EDGE",
+          "edge": "this arrow"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "REVERSE_EDGE",
+          "edge": "e1"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasEdge",
+          "from": "API Gateway",
+          "to": "Frontend"
+        },
+        {
+          "op": "noEdge",
+          "from": "Frontend",
+          "to": "API Gateway"
+        },
+        {
+          "op": "edgeCount",
+          "value": 2
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-spatial-001",
+      "category": "spatial",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "\"Before\" means left of. Planner returns MOVE_NODE left relative to the gateway (replay case); client applies it by ids.",
+      "source": "backend/replay_cases.json#spatial language",
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": "architecture",
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            },
+            {
+              "id": "gate",
+              "label": "API Gateway",
+              "x": 80,
+              "y": 260
+            }
+          ],
+          "edges": []
+        }
+      },
+      "steps": [
+        {
+          "say": "Put the frontend before the API gateway."
+        }
+      ],
+      "backendResponses": {
+        "Put the frontend before the API gateway.": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "front",
+              "direction": "left",
+              "relativeTo": "gate"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "Frontend",
+          "direction": "left",
+          "relativeTo": "API Gateway"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "Frontend",
+          "direction": "left",
+          "relativeTo": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "Frontend",
+          "rel": "left_of",
+          "b": "API Gateway"
+        },
+        {
+          "op": "positionUnchanged",
+          "node": "API Gateway"
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-spatial-002",
+      "category": "spatial",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Move one block above another on an undecided canvas (neutral-canvas local parser).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Move Frontend above API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Move Frontend above API Gateway": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "Frontend",
+              "direction": "above",
+              "relativeTo": "API Gateway"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "Frontend",
+          "direction": "above",
+          "relativeTo": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "Frontend",
+          "rel": "above",
+          "b": "API Gateway"
+        },
+        {
+          "op": "positionUnchanged",
+          "node": "API Gateway"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-spatial-003",
+      "category": "spatial",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Directional nudge without a reference block moves the block one step left.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Move the Frontend left"
+        }
+      ],
+      "backendResponses": {
+        "Move the Frontend left": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "Frontend",
+              "direction": "left"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "Frontend",
+          "direction": "left"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "delta",
+          "node": "Frontend",
+          "dx": -260,
+          "dy": 0
+        },
+        {
+          "op": "positionUnchanged",
+          "node": "API Gateway"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-spatial-004",
+      "category": "spatial",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "\"Below\" a named block on Architecture (planner, authored response).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Place the database below the API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Place the database below the API Gateway": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "db",
+              "direction": "below",
+              "relativeTo": "gate"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "PostgreSQL Database",
+          "direction": "below",
+          "relativeTo": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "PostgreSQL Database",
+          "rel": "below",
+          "b": "API Gateway"
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-spatial-005",
+      "category": "spatial",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "\"After\" means right of (local parser on an undecided canvas).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Put Frontend after Auth Service"
+        }
+      ],
+      "backendResponses": {
+        "Put Frontend after Auth Service": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "Frontend",
+              "direction": "right",
+              "relativeTo": "Auth Service"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "Frontend",
+          "direction": "right",
+          "relativeTo": "Auth Service"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "Frontend",
+          "rel": "right_of",
+          "b": "Auth Service"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-rename_style-001",
+      "category": "rename_style",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Rename a block (local parser, undecided canvas).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Rename Frontend to Web App"
+        }
+      ],
+      "backendResponses": {
+        "Rename Frontend to Web App": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "Frontend",
+              "label": "Web App"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "label": "Web App"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Web App"
+        },
+        {
+          "op": "noNode",
+          "label": "Frontend"
+        },
+        {
+          "op": "nodeCount",
+          "value": 4
+        },
+        {
+          "op": "hasEdge",
+          "from": "Web App",
+          "to": "API Gateway"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-rename_style-002",
+      "category": "rename_style",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Colour one block (local parser).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Make Frontend blue"
+        }
+      ],
+      "backendResponses": {
+        "Make Frontend blue": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "Frontend",
+              "color": "blue"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "color": "blue"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "Frontend",
+          "prop": "color",
+          "value": "blue"
+        },
+        {
+          "op": "nodeProp",
+          "node": "API Gateway",
+          "prop": "color",
+          "value": "#6366f1"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-rename_style-003",
+      "category": "rename_style",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Change a block shape on a confirmed Architecture canvas (planner, authored response).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Make the API Gateway a diamond"
+        }
+      ],
+      "backendResponses": {
+        "Make the API Gateway a diamond": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "gate",
+              "shape": "diamond"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "API Gateway",
+          "shape": "diamond"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "API Gateway",
+          "prop": "shape",
+          "value": "diamond"
+        },
+        {
+          "op": "nodeCount",
+          "value": 4
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-rename_style-004",
+      "category": "rename_style",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Colour a block on Architecture (planner, authored response).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Color Frontend purple"
+        }
+      ],
+      "backendResponses": {
+        "Color Frontend purple": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "front",
+              "color": "purple"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "color": "purple"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "Frontend",
+          "prop": "color",
+          "value": "purple"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-rename_style-005",
+      "category": "rename_style",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Free-form rename phrasing (\"Call X Y\") that no local pattern matches (planner, authored response).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Call the Auth Service Identity Provider"
+        }
+      ],
+      "backendResponses": {
+        "Call the Auth Service Identity Provider": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "auth",
+              "label": "Identity Provider"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Auth Service",
+          "label": "Identity Provider"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Identity Provider"
+        },
+        {
+          "op": "noNode",
+          "label": "Auth Service"
+        },
+        {
+          "op": "hasEdge",
+          "from": "API Gateway",
+          "to": "Identity Provider"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-rename_style-006",
+      "category": "rename_style",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Hinglish colour command is handled by the local parser.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Frontend ko blue karo"
+        }
+      ],
+      "backendResponses": {
+        "Frontend ko blue karo": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "Frontend",
+              "color": "blue"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "color": "blue"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "Frontend",
+          "prop": "color",
+          "value": "blue"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-008",
+      "category": "connection",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Insert a block between two connected blocks: the direct edge is replaced by two edges through the new block. On an undecided canvas this phrase would first trigger intent inference (it contains \"between\"), so the case uses a confirmed Architecture canvas where the planner handles it.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Insert Redis between Frontend and API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Insert Redis between Frontend and API Gateway": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "INSERT_BETWEEN",
+              "label": "Redis",
+              "source": "front",
+              "target": "gate"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "INSERT_BETWEEN",
+          "label": "Redis",
+          "source": "Frontend",
+          "target": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noEdge",
+          "from": "Frontend",
+          "to": "API Gateway"
+        },
+        {
+          "op": "hasEdge",
+          "from": "Frontend",
+          "to": "Redis"
+        },
+        {
+          "op": "hasEdge",
+          "from": "Redis",
+          "to": "API Gateway"
+        },
+        {
+          "op": "nodeCount",
+          "value": 5
+        },
+        {
+          "op": "edgeCount",
+          "value": 3
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-connection-009",
+      "category": "connection",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Removing a connection by naming both ends (\"delete the arrow between X and Y\") should remove only the edge. The local parser reads it as deleting a block named \"arrow between ...\" and the client then asks which block to delete.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Delete the arrow between Frontend and API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Delete the arrow between Frontend and API Gateway": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "arrow between Frontend and API Gateway"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "DELETE_EDGE",
+          "source": "Frontend",
+          "target": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noEdge",
+          "from": "Frontend",
+          "to": "API Gateway"
+        },
+        {
+          "op": "nodeCount",
+          "value": 4
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": true,
+      "knownGapNote": "The parser has a DELETE_EDGE rule only for \"disconnect X from Y\". \"Delete the arrow between X and Y\" falls into the generic delete-block rule (DELETE_NODE with target \"arrow between Frontend and API Gateway\"); the client resolver then fuzzy-matches the two block names inside that phrase and asks \"Which Frontend do you mean?\" with Frontend and API Gateway as the only choices. No edge can be chosen, and answering would delete a block, not the arrow."
+    },
+    {
+      "id": "cmd-spatial-006",
+      "category": "spatial",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "A nudge must not leave two blocks overlapping. \"Move Auth Service left\" lands on top of API Gateway because MOVE_NODE shifts by a fixed 260 px with no collision check.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Move Auth Service left"
+        }
+      ],
+      "backendResponses": {
+        "Move Auth Service left": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "Auth Service",
+              "direction": "left"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "Auth Service",
+          "direction": "left"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "delta",
+          "node": "Auth Service",
+          "dx": -260,
+          "dy": 0
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": true,
+      "knownGapIn": [
+        "frontend"
+      ],
+      "knownGapNote": "scene.execute MOVE_NODE applies a fixed step (260 px horizontal, 160 px vertical) and does not avoid occupied space, unlike ADD_NODE placement which searches for a free slot. This is a layout-quality gap rather than a wrong-target bug."
+    }
+  ]
+}

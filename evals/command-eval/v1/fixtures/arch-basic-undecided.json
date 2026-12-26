@@ -1,0 +1,41 @@
+{
+  "name": "arch-basic-undecided",
+  "description": "Same blocks as arch-basic but the diagram type was never confirmed (context.type is null). Used to exercise the neutral-canvas routing in backend plan().",
+  "context": {
+    "type": null,
+    "purpose": ""
+  },
+  "nodes": [
+    {
+      "id": "front",
+      "label": "Frontend",
+      "x": 80,
+      "y": 100
+    },
+    {
+      "id": "gate",
+      "label": "API Gateway",
+      "x": 390,
+      "y": 100
+    },
+    {
+      "id": "auth",
+      "label": "Auth Service",
+      "x": 700,
+      "y": 100
+    },
+    {
+      "id": "db",
+      "label": "PostgreSQL Database",
+      "x": 1010,
+      "y": 100
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "front",
+      "target": "gate"
+    }
+  ]
+}

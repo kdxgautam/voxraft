@@ -5,6 +5,14 @@ import { appendGeneratedDiagram } from './generatedDiagram';
 import { containerView } from './containerView';
 
 describe('project recovery',()=>{
+  it('persists the monotonic revision outside undo history and defaults old projects to zero',()=>{
+    const scene=execute(emptyScene(),[{type:'ADD_NODE',label:'API'}]);
+    const current=readProject(writeProject(scene,[],'',{},7));
+    expect(current.sceneRevision).toBe(7);
+    expect(current.scene.past).toHaveLength(scene.past.length);
+    const old=JSON.parse(writeProject(scene,[],''));delete old.sceneRevision;
+    expect(readProject(JSON.stringify(old)).sceneRevision).toBe(0);
+  });
   it('hides the generated frame in an older saved project',()=>{
     const scene=appendGeneratedDiagram(emptyScene(),[{type:'ADD_NODE',label:'Web App'},{type:'ADD_NODE',label:'API Gateway'}],'architecture','Online store');
     const legacy=JSON.parse(writeProject(scene,[],''));

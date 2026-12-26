@@ -1,0 +1,35 @@
+{
+  "name": "arch-two-databases",
+  "description": "Architecture canvas: API plus two distinct databases ('Primary Database', 'Backup Database'). A bare 'database' reference matches both.",
+  "context": {
+    "type": "architecture",
+    "purpose": ""
+  },
+  "nodes": [
+    {
+      "id": "api",
+      "label": "API",
+      "x": 80,
+      "y": 100
+    },
+    {
+      "id": "primary",
+      "label": "Primary Database",
+      "x": 390,
+      "y": 100
+    },
+    {
+      "id": "backup",
+      "label": "Backup Database",
+      "x": 700,
+      "y": 100
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "api",
+      "target": "primary"
+    }
+  ]
+}

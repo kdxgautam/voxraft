@@ -5,9 +5,19 @@ import type { BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidra
 import { ArrowDownToLine, ChevronDown, CornerDownLeft, History, LayoutGrid, Mic, MoreHorizontal, Palette, RotateCcw, RotateCw, Settings2, Share2, Sparkles, Trash2, X } from 'lucide-react';
 import { bindSelection, clarifyActions, clearScene, descendantNodeIds, emptyScene, execute, intentScope, moveFromCanvas, replaceLastEdit, SceneError, selectedEdgeId, selectedNodeIds, syncCanvas, type Action, type CanvasElement, type Scene } from './scene';
 import { readSavedLogs, readSavedScene, writeProject, type Log, type ProjectFiles } from './project';
+import { LiveKitSession, roomLabel, type RoomStatus, type SpeechMode, type TurnEvent } from './livekitSession';
 import { VoiceSession, type VoiceStatus } from './voiceSession';
 import { resolvePlannedActions } from './targetResolver';
-import { keyTerms } from './keyTerms';
+import { keyTerms, livekitKeyTerms } from './keyTerms';
+import { evaluateSemanticSafety, resolveClarificationAnswer } from './semanticSafety';
+import {
+  CLARIFICATION_TTL_MS,
+  createClarificationId,
+  isCancelUtterance,
+  isReplacementCommand,
+  validatePendingClarification,
+  type PendingClarification,
+} from './clarification';
 import { diagramInsight } from './insights';
 import { applyReplicaProposal,type ReviewFinding } from './reviewProposal';
 import { LayoutPreview, verifiedPositions, type LayoutResult } from './layoutCritique';
@@ -16,8 +26,11 @@ import {historyCommand,proposalCommand} from './controlCommands';
 import {conversionOptions,conversionQuestions,conversionRootChoices,convertScene,withConversionPositions,type ConversionChoices} from './conversion';
 import { toElements } from './diagramElements';
 import {appendGeneratedDiagram,type GeneratedType} from './generatedDiagram';
+import {CommandGateway,type CommandExecutionContext,type CommandRequest,type CommandSource,type ExecutionResult,type PersistenceState} from './commandGateway';
+import type {VoiceCommandRequest,VoiceCommandReceipt,VoiceSnapshotRequest,VoiceSnapshotResponse} from './voiceRpc';
 
 const storageKey='bolcanvas.scene.v1';
+const revisionKey='bolcanvas.revision.v1';
 const logsKey='bolcanvas.logs.v1';
 const latestKey='bolcanvas.latest.v1';
 const canvasOptions={canvasActions:{loadScene:false,saveToActiveFile:false,export:false,clearCanvas:false}} as const;
@@ -29,9 +42,7 @@ const suggestedProjectName=(description:string)=>{
   const words=clean.split(/\s+/).slice(0,8).join(' ');
   return words.charAt(0).toUpperCase()+words.slice(1);
 };
-type Clarification=
-  | {kind:'node';actions:Action[];reference:string;candidateIds:string[];question:string;command:string;mode:'llm'|'fallback';revision?:boolean}
-  | {kind:'question';question:string;command:string;turns:number;revision?:boolean};
+type LastReceipt={commandId:string;outcome:string;committedRevision:number;persistence:PersistenceState;reason?:string;source:CommandSource};
 type LastApplied={before:Scene;after:Scene;command:string;actions:Action[]};
 type ReviewResult={finding:ReviewFinding|null;mode:'agent'|'rules';tools_used:string[]};
 type PendingReview={scene:Scene;finding:ReviewFinding;mode:ReviewResult['mode'];tools:string[]};
@@ -47,23 +58,31 @@ const conversionTarget=(text:string):DiagramType|null=>{
 const isCorrection=(text:string)=>/^(?:wait\b[,!:\s]*)?(?:no\b[,!:\s]*|actually\b[,\s]*|i meant\b|sorry\b[,\s]*|instead\b)/i.test(text.trim());
 const correctedPurpose=(text:string)=>text.trim().replace(/[.!?]+$/,'').match(/^(?:actually|no|i meant)[,\s]+(?:this diagram is for|the (?:diagram )?purpose (?:is|should be))\s+(.+)$/i)?.[1]?.trim();
 const isReviewUtterance=(text:string)=>/^(?:please\s+)?(?:review|analyze|analyse)\s+(?:(?:this|the|my)\s+)?(?:diagram|architecture|mind\s*map|hierarchy|brainstorm(?:ing)?|notes?|flow\s*chart)(?:\s+please)?[.!?]?$/i.test(text.trim());
-const isLayoutUtterance=(text:string)=>/^(?:please\s+)?(?:make\s+(?:this|the|my)\s+(?:diagram\s+)?easier\s+to\s+read|critique\s+(?:this|the|my)\s+layout|improve\s+(?:this|the|my)\s+layout|(?:arrange|organize|organise|tidy(?:\s+up)?|auto\s*layout)\s+(?:(?:the|this|my)\s+)?(?:diagram|canvas|blocks|nodes|mind\s*map|notes?|ideas?))(?:\s+please)?[.!?]?$/i.test(text.trim());
-const isVisualUtterance=(text:string)=>/^(?:please\s+)?(?:style\s+(?:this|the|my)\s+(?:diagram|canvas|mind\s*map|notes?|ideas?)|improve\s+(?:this|the|my)\s+(?:diagram(?:'s)?\s+)?visual\s+design|design\s+(?:this|the|my)\s+(?:diagram|mind\s*map|notes?|ideas?))(?:\s+please)?[.!?]?$/i.test(text.trim());
+const isLayoutUtterance=(text:string)=>/^(?:please\s+)?(?:make\s+(?:this|the|my)\s+(?:diagram\s+)?easier\s+to\s+read|critique\s+(?:this|the|my)\s+layout|improve\s+(?:this|the|my)\s+layout)(?:\s+please)?[.!?]?$/i.test(text.trim());
+const isVisualUtterance=(text:string)=>/^(?:please\s+)?(?:style\s+(?:this|the|my)\s+(?:diagram|canvas|mind\s*map|notes?|ideas?)|improve\s+(?:this|the|my)\s+(?:diagram(?:'s)?\s+)?visual\s+design|design\s+(?:this|the|my)\s+(?:diagram|mind\s*map|notes?|ideas?)|make\s+(?:this|the|my)\s+diagram\s+look\s+nicer)(?:\s+please)?[.!?]?$/i.test(text.trim());
 const isShapeUtterance=(text:string)=>/^(?:please\s+)?(?:suggest|recommend|review)\s+(?:meaningful\s+)?shapes(?:\s+for\s+(?:this|the|my)\s+(?:diagram|canvas))?(?:\s+please)?[.!?]?$/i.test(text.trim());
 const isShapeReconsideration=(text:string)=>/^(?:please\s+)?reconsider\s+(?:(?:my|the)\s+)?(?:shape\s+choices|shapes)(?:\s+please)?[.!?]?$/i.test(text.trim());
 const storageWarningText='Auto-save is unavailable. Use Save to export your project before closing this page.';
 function savedValue(key:string):string|null {try{return localStorage.getItem(key);}catch{return null;}}
-function load(storageId:string,project:{scene:Scene}|null):{scene:Scene;warning:string}{
-  if(project)return {scene:project.scene,warning:''};
-  try{const value=localStorage.getItem(`${storageKey}.${storageId}`);return {scene:value?readSavedScene(value):emptyScene(),warning:''};}
-  catch{return {scene:emptyScene(),warning:storageWarningText};}
+function load(storageId:string,project:{scene:Scene;sceneRevision?:number}|null):{scene:Scene;revision:number;warning:string}{
+  if(project)return {scene:project.scene,revision:project.sceneRevision??0,warning:''};
+  try{const value=localStorage.getItem(`${storageKey}.${storageId}`),number=Number(localStorage.getItem(`${revisionKey}.${storageId}`)||0);return {scene:value?readSavedScene(value):emptyScene(),revision:Number.isSafeInteger(number)&&number>=0?number:0,warning:''};}
+  catch{return {scene:emptyScene(),revision:0,warning:storageWarningText};}
 }
-async function api<T>(path:string,body:BodyInit,headers?:HeadersInit,signal?:AbortSignal):Promise<T>{const response=await fetch(path,{method:'POST',body,headers,signal});const json=await response.json();if(!response.ok)throw new Error(json.detail||'Request failed');return json;}
+class ApiError extends Error {constructor(message:string,readonly status:number){super(message);this.name='ApiError';}}
+class SafetyRejectionError extends Error {constructor(message:string){super(message);this.name='SafetyRejectionError';}}
+async function api<T>(path:string,body:BodyInit,headers?:HeadersInit,signal?:AbortSignal):Promise<T>{const response=await fetch(path,{method:'POST',body,headers,signal});const json=await response.json();if(!response.ok)throw new ApiError(typeof json.detail==='string'?json.detail:'Request failed',response.status);return json;}
 
-export default function App({projectId,storageId,projectName,initialProject,onPersist,onDashboard,onCreate,onAutoName,saveError}:{projectId:string;storageId:string;projectName:string;initialProject:{scene:Scene;logs:Log[];latest:string;files?:ProjectFiles}|null;onPersist:(project:string)=>Promise<void>;onDashboard:(project:string)=>Promise<void>;onCreate:()=>Promise<void>;onAutoName:(name:string)=>Promise<void>;saveError:string}){
+export default function App({projectId,storageId,projectName,initialProject,onPersist,onDashboard,onCreate,onAutoName,saveError}:{projectId:string;storageId:string;projectName:string;initialProject:{scene:Scene;sceneRevision?:number;logs:Log[];latest:string;files?:ProjectFiles}|null;onPersist:(project:string)=>Promise<void>;onDashboard:(project:string)=>Promise<void>;onCreate:()=>Promise<void>;onAutoName:(name:string)=>Promise<void>;saveError:string}){
   const [initial]=useState(()=>load(storageId,initialProject));
   const [scene,setScene]=useState<Scene>(initial.scene);
   const sceneRef=useRef(scene); sceneRef.current=scene;
+  const revisionRef=useRef(initial.revision);
+  const commandContextRef=useRef<CommandExecutionContext|null>(null);
+  const executingCommandIdRef=useRef<string|null>(null);
+  const persistCommandIdRef=useRef<string|null>(null);
+  const gatewayRef=useRef<CommandGateway|null>(null);
+  const gatewayExecuteRef=useRef<(request:CommandRequest,context:CommandExecutionContext)=>Promise<ExecutionResult>>(async()=>({outcome:'rejected'}));
   const [logs,setLogs]=useState<Log[]>(()=>initialProject?.logs||readSavedLogs(savedValue(`${logsKey}.${storageId}`)));
   const [files,setFiles]=useState<ProjectFiles>(initialProject?.files||{});
   const [shareToken,setShareToken]=useState<string|null>(null);
@@ -75,7 +94,7 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
   const [status,setStatus]=useState<'idle'|'planning'>('idle');
   const [generating,setGenerating]=useState(false);
   const generatingRef=useRef(false);
-  const [voice,setVoice]=useState<VoiceStatus>({phase:'IDLE',mode:'stream',detail:'',active:false});
+  const [voice,setVoice]=useState<VoiceStatus|RoomStatus>({phase:'IDLE',mode:'stream',detail:'',active:false});
   const [liveTranscript,setLiveTranscript]=useState('');
   const voiceSession=useRef<VoiceSession|null>(null);
   const [message,setMessage]=useState('');
@@ -100,13 +119,49 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [,setSelectedEdge]=useState<string|null>(null);
   const lastApplied=useRef<LastApplied|null>(null);
-  const [clarification,setClarificationState]=useState<Clarification|null>(null);
-  const clarificationRef=useRef<Clarification|null>(null);
-  const setClarification=(value:Clarification|null)=>{clarificationRef.current=value;setClarificationState(value);};
+  const [clarification,setClarificationState]=useState<PendingClarification|null>(null);
+  const clarificationRef=useRef<PendingClarification|null>(null);
+  const setClarification=(value:PendingClarification|null)=>{clarificationRef.current=value;setClarificationState(value);};
+  const [gatewayState,setGatewayState]=useState<{active:boolean;queued:number}>({active:false,queued:0});
+  const [lastReceipt,setLastReceipt]=useState<LastReceipt|null>(null);
+  const makeMeta=(question:string,command:string,candidateIds:string[]=[],revision?:boolean)=>{
+    const now=Date.now();
+    return {id:createClarificationId(),originatingCommandId:executingCommandIdRef.current||'typed',projectId,
+      sessionId:roomSession.current?.getSessionId(),sceneRevision:revisionRef.current,createdAt:now,
+      expiresAt:now+CLARIFICATION_TTL_MS,candidateIds,question,command,revision};
+  };
+  useEffect(()=>{
+    if(!clarification)return;
+    const remaining=Math.max(0,clarification.expiresAt-Date.now());
+    const timer=window.setTimeout(()=>{
+      if(clarificationRef.current?.id===clarification.id){
+        setClarification(null);
+        setMessage('Pending clarification expired. Please repeat the command.');
+      }
+    },remaining);
+    return ()=>window.clearTimeout(timer);
+  },[clarification]);
   const [activeMenu,setActiveMenu]=useState<'details'|'assist'|'more'|null>(null);
   const [activityOpen,setActivityOpen]=useState(false);
+  const [shadowEvents,setShadowEvents]=useState<string[]>([]);
+  const [shadowInterim,setShadowInterim]=useState('');
   const excalidraw=useRef<ExcalidrawImperativeAPI|null>(null);
   const imageCommitTimer=useRef<number|undefined>(undefined);
+  const contextEpochRef=useRef(0);
+  const selectionSignatureRef=useRef('');
+  const updateSelectionEpoch=useCallback((nodeIds:string[],edgeId:string|null)=>{
+    const signature=JSON.stringify([nodeIds,edgeId]);
+    if(signature!==selectionSignatureRef.current){selectionSignatureRef.current=signature;contextEpochRef.current+=1;}
+  },[]);
+  const commitScene=useCallback((next:Scene,expectedRevision?:number,expectedContextEpoch?:number,asCommand=false)=>{
+    if(expectedRevision!==undefined&&revisionRef.current!==expectedRevision)throw new Error('The canvas changed while planning. Please repeat the command.');
+    if(expectedContextEpoch!==undefined&&contextEpochRef.current!==expectedContextEpoch)throw new Error('Selection changed while planning. Please repeat the command.');
+    if(next===sceneRef.current)return revisionRef.current;
+    const mutate=()=>{if(!Number.isSafeInteger(revisionRef.current+1))throw new Error('Scene revision exhausted.');
+      revisionRef.current+=1;persistCommandIdRef.current=asCommand?executingCommandIdRef.current:null;
+      sceneRef.current=next;setScene(next);return revisionRef.current;};
+    return asCommand&&commandContextRef.current?commandContextRef.current.commit(mutate):mutate();
+  },[]);
   const elements=useMemo(()=>toElements(scene),[scene]);
   const insight=useMemo(()=>scene.context.type==='architecture'||scene.containers?.some(container=>container.intentType==='architecture')?diagramInsight(scene):null,[scene]);
   useEffect(()=>setPurposeDraft(scene.context.purpose),[scene.context.purpose]);
@@ -126,7 +181,7 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
         const current=sceneRef.current,raw=excalidraw.current?.getSceneElements();
         if(!raw)return;
         const next=syncCanvas(current,raw as readonly CanvasElement[]);
-        if(next!==current){sceneRef.current=next;setScene(next);lastApplied.current=null;}
+        if(next!==current){commitScene(next);lastApplied.current=null;}
       },300);
     }
     const current=sceneRef.current;
@@ -135,15 +190,17 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     setSelectedId(previous=>previous===id?previous:id);
     setSelectedIds(previous=>previous.length===ids.length&&previous.every((value,index)=>value===ids[index])?previous:ids);
     const edge=selectedEdgeId(current,appState.selectedElementIds);
+    updateSelectionEpoch(ids,edge);
     setSelectedEdge(previous=>previous===edge?previous:edge);
-  },[]);
+  },[commitScene,updateSelectionEpoch]);
   useEffect(()=>()=>window.clearTimeout(imageCommitTimer.current),[]);
   const commitCanvas=()=>{
+    window.clearTimeout(imageCommitTimer.current);
     const current=sceneRef.current;
     const raw=excalidraw.current?.getSceneElements();
     if(!raw)return;
     const next=syncCanvas(current,raw as readonly CanvasElement[]);
-    if(next!==current){sceneRef.current=next;setScene(next);lastApplied.current=null;}
+    if(next!==current){commitScene(next);lastApplied.current=null;}
     readSelection();
   };
   const highlightInsight=()=>{
@@ -160,10 +217,14 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     excalidraw.current?.updateScene({appState:{selectedElementIds}});
   };
   const store=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{setStorageWarning(storageWarningText);}};
-  useEffect(()=>{if(!autoSaveBlocked.current)store(`${storageKey}.${storageId}`,JSON.stringify(scene));},[scene,storageId]);
+  useEffect(()=>{if(!autoSaveBlocked.current){store(`${storageKey}.${storageId}`,JSON.stringify(scene));store(`${revisionKey}.${storageId}`,String(revisionRef.current));}},[scene,storageId]);
   useEffect(()=>{store(`${logsKey}.${storageId}`,JSON.stringify(logs));},[logs,storageId]);
   useEffect(()=>{store(`${latestKey}.${storageId}`,latest);},[latest,storageId]);
-  useEffect(()=>{void onPersist(writeProject(scene,logs,latest,files));},[scene,logs,latest,files,onPersist]);
+  useEffect(()=>{const commandId=persistCommandIdRef.current;
+    void onPersist(writeProject(scene,logs,latest,files,revisionRef.current))
+      .then(()=>{if(commandId){gatewayRef.current?.markPersistence(commandId,'saved');setLastReceipt(prev=>prev&&prev.commandId===commandId&&prev.outcome==='applied'?{...prev,persistence:'saved'}:prev);}})
+      .catch(()=>{if(commandId){gatewayRef.current?.markPersistence(commandId,'failed');setLastReceipt(prev=>prev&&prev.commandId===commandId&&prev.outcome==='applied'?{...prev,persistence:'failed'}:prev);}});
+  },[scene,logs,latest,files,onPersist]);
   useEffect(()=>{let active=true;void fetch(`/api/projects/${encodeURIComponent(projectId)}/share`).then(response=>response.ok?response.json():null).then(data=>{if(active&&data)setShareToken(data.token||null);}).catch(()=>{});return()=>{active=false;};},[projectId]);
   useEffect(()=>{excalidraw.current?.updateScene({elements});},[elements]);
   useEffect(()=>{
@@ -192,12 +253,12 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     return ()=>{window.removeEventListener('resize',onResize);window.clearTimeout(timer);};
   },[]);
   const log=(value:string,kind:Log['kind'])=>setLogs(old=>[{text:value,kind,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})},...old].slice(0,24));
-  const acceptReview=()=>{
+  const acceptReview=(asCommand=false)=>{
     const pending=reviewRef.current;
     if(!pending||sceneRef.current!==pending.scene){setReview(null);reviewRef.current=null;setMessage('The diagram changed. Run the review again.');return;}
     try{
       const next=applyReplicaProposal(pending.scene,pending.finding);
-      sceneRef.current=next;setScene(next);setReview(null);reviewRef.current=null;lastApplied.current=null;
+      commitScene(next,undefined,undefined,asCommand);setReview(null);reviewRef.current=null;lastApplied.current=null;
       setMessage('Review suggestion added. Undo will remove it.');log('Accepted architecture review suggestion','info');
     }catch(error){setMessage(`Could not apply review suggestion: ${error instanceof Error?error.message:String(error)}`);}
   };
@@ -206,9 +267,11 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     const nodeIds=selectedNodeIds(sceneRef.current,selected);
     const nodeId=nodeIds.length===1?nodeIds[0]:null;
     const edgeId=selectedEdgeId(sceneRef.current,selected);
+    updateSelectionEpoch(nodeIds,edgeId);
     setSelectedId(nodeId);setSelectedIds(nodeIds);setSelectedEdge(edgeId);
     return {nodeId,nodeIds,edgeId};
   };
+  const getSnapshot=()=>{commitCanvas();const selection=readSelection();return {scene:sceneRef.current,revision:revisionRef.current,contextEpoch:contextEpochRef.current,selection};};
   const runReview=async(signal?:AbortSignal)=>{
     if(reviewingRef.current)return;
     const current=sceneRef.current;
@@ -239,14 +302,14 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
       else setMessage(result.summary);
     }finally{critiquingRef.current=false;setCritiquing(false);}
   };
-  const acceptLayout=()=>{
+  const acceptLayout=(asCommand=false)=>{
     const pending=layoutRef.current;
     if(!pending||sceneRef.current!==pending.scene){setLayout(null);layoutRef.current=null;setMessage('The diagram changed. Run layout critique again.');return;}
     try{
       const positions=verifiedPositions(pending.scene,pending.result);
       if(!positions)throw new Error('No layout change was proposed.');
       const next=moveFromCanvas(pending.scene,positions);
-      sceneRef.current=next;setScene(next);setLayout(null);layoutRef.current=null;lastApplied.current=null;
+      commitScene(next,undefined,undefined,asCommand);setLayout(null);layoutRef.current=null;lastApplied.current=null;
       setMessage('Layout applied. Undo will restore the previous positions.');log('Accepted layout critique','info');
       window.setTimeout(()=>excalidraw.current?.scrollToContent(undefined,{fitToViewport:true,viewportZoomFactor:0.7,maxZoom:1.5}),80);
     }catch(error){setMessage(`Could not apply layout: ${error instanceof Error?error.message:String(error)}`);}
@@ -266,10 +329,10 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
       const pending={scene:current,preview,result,shapeOnly:suggestShapes};visualRef.current=pending;setVisual(pending);log(`${suggestShapes?'Shape review':'Visual design'} · ${result.mode==='agent'?'agent':'diagram rules'}`,'info');
     }finally{designingRef.current=false;setDesigning(false);}
   };
-  const acceptVisual=()=>{
+  const acceptVisual=(asCommand=false)=>{
     const pending=visualRef.current;
     if(!pending||sceneRef.current!==pending.scene){setVisual(null);visualRef.current=null;setMessage('The diagram changed. Run visual design again.');return;}
-    sceneRef.current=pending.preview;setScene(pending.preview);setVisual(null);visualRef.current=null;lastApplied.current=null;
+    commitScene(pending.preview,undefined,undefined,asCommand);setVisual(null);visualRef.current=null;lastApplied.current=null;
     setMessage(`${pending.shapeOnly?'Shapes':'Visual design'} applied. Undo will restore the previous diagram.`);log(`Accepted ${pending.shapeOnly?'shape suggestions':'visual design'}`,'info');
   };
   const previewConversion=async(pending:PendingConversion,signal?:AbortSignal)=>{
@@ -294,15 +357,15 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     if(!conversionQuestions(current,target).length&&!conversionRootChoices(current,target).length)await previewConversion(pending,signal);
     else setMessage('Choose the meaning of ambiguous connections, then preview the conversion.');
   };
-  const acceptConversion=()=>{
+  const acceptConversion=(asCommand=false)=>{
     const pending=conversionRef.current;
     if(!pending?.preview||sceneRef.current!==pending.scene){setConversion(null);setMessage('The diagram changed. Start conversion again.');return;}
-    sceneRef.current=pending.preview;setScene(pending.preview);setConversion(null);conversionRef.current=null;lastApplied.current=null;
+    commitScene(pending.preview,undefined,undefined,asCommand);setConversion(null);conversionRef.current=null;lastApplied.current=null;
     setMessage(`Converted to ${diagramName(pending.target)}. Undo will restore the previous diagram.`);log(`Converted to ${diagramName(pending.target)}`,'info');
   };
   const commitPlanned=(next:Scene,command:string,mode:'llm'|'fallback',plannerMs:number,editMs:number,before:Scene,actions:Action[],historyCommand=command)=>{
     const committedAt=performance.now();
-    setClarification(null);setMessage('');setScene(next);sceneRef.current=next;
+    setClarification(null);setMessage('');commitCanvas();commitScene(next,undefined,undefined,true);
     lastApplied.current=actions.some(action=>action.type==='UNDO'||action.type==='REDO')?null:{before,after:next,command:historyCommand,actions};
     let logged=false;
     const recordPaint=()=>{if(logged)return;logged=true;log(`${command} · ${mode==='llm'?'AI planner':'local parser'} · plan ${Math.round(plannerMs)} ms · scene ${Math.round(editMs)} ms · view ~${Math.round(performance.now()-committedAt)} ms`,'command');};
@@ -321,18 +384,55 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
       if(signal?.aborted)return;
       if(sceneRef.current!==current)throw new Error('The canvas changed while generating. Please try again.');
       const next=appendGeneratedDiagram(current,result.actions,result.diagram_type,description);
-      sceneRef.current=next;setScene(next);setClarification(null);setText('');lastApplied.current=null;
+      commitCanvas();commitScene(next,undefined,undefined,true);setClarification(null);setText('');lastApplied.current=null;
       if(projectName==='Untitled diagram')void onAutoName(suggestedProjectName(description)).catch(error=>setMessage(`Diagram created, but its title could not be saved: ${error instanceof Error?error.message:String(error)}`));
       setMessage(`${diagramName(result.diagram_type)} added to this canvas.`);log(`Generated ${diagramName(result.diagram_type)} from description`,'command');
       window.setTimeout(()=>excalidraw.current?.scrollToContent(undefined,{fitToViewport:true,viewportZoomFactor:0.9,maxZoom:1.5}),100);
     }finally{generatingRef.current=false;setGenerating(false);}
   };
-  const applyCommand=async(value:string,signal?:AbortSignal,confirmedIntent?:DiagramType)=>{
-    if(!clarificationRef.current&&/^(?:please\s+)?(?:create|start|open|make)?\s*(?:a\s+)?new\s+diagram[.!?]?$/i.test(value.trim())){voiceSession.current?.stop();await onPersist(writeProject(sceneRef.current,logs,latest,files));await onCreate();return;}
+  const applyCommand=async(value:string,signal?:AbortSignal,confirmedIntent?:DiagramType,options?:{source?:CommandSource;bypassSafety?:boolean})=>{
+    const source=options?.source||'typed';
+    const current=sceneRef.current;
+    let pending=clarificationRef.current;
+    if(pending&&isCancelUtterance(value)){voiceSession.current?.interruptSpeech();setClarification(null);setMessage('Pending command cancelled.');setText('');return;}
+    if(pending){
+      const validation=validatePendingClarification(pending,{projectId,scene:current,sceneRevision:revisionRef.current});
+      if(!validation.valid){
+        const previousPending=pending;
+        setClarification(null);
+        pending=null;
+        if(!isReplacementCommand(previousPending,value)){
+          setMessage(validation.message);setText('');return;
+        }
+      }else if(isReplacementCommand(pending,value)){
+        setClarification(null);
+        pending=null;
+      }
+    }
+    if(pending&&(pending.kind==='confirm_label'||pending.kind==='confirm_reference')){
+      const resolved=resolveClarificationAnswer(pending,value);
+      if('error' in resolved){setMessage(`${resolved.error} ${pending.question}`);setText('');return;}
+      setClarification(null);
+      await applyCommand(resolved.command,signal,confirmedIntent,{source,bypassSafety:true});
+      return;
+    }
+    if(!pending&&!options?.bypassSafety){
+      const safety=evaluateSemanticSafety({transcript:value,source,scene:current,selection:readSelection(),lastApplied:lastApplied.current});
+      if(safety.kind==='reject')throw new SafetyRejectionError(safety.reason);
+      if(safety.kind==='clarify_label'){
+        setClarification({...makeMeta(safety.question,value,[]),kind:'confirm_label',proposedLabel:safety.proposedLabel,suggestedLabels:safety.suggestedLabels,mode:safety.mode,previousLabel:safety.previousLabel});
+        setMessage(safety.question);setText('');if(!livekit)voiceSession.current?.speakQuestion(safety.question);return;
+      }
+      if(safety.kind==='clarify_reference'){
+        setClarification({...makeMeta(safety.question,value,safety.candidateIds),kind:'confirm_reference',heardReference:safety.heardReference,candidateLabels:safety.candidateLabels});
+        setMessage(safety.question);setText('');if(!livekit)voiceSession.current?.speakQuestion(safety.question);return;
+      }
+    }
+    if(!clarificationRef.current&&/^(?:please\s+)?(?:create|start|open|make)?\s*(?:a\s+)?new\s+diagram[.!?]?$/i.test(value.trim())){voiceSession.current?.stop();await onPersist(writeProject(sceneRef.current,logs,latest,files,revisionRef.current));await onCreate();return;}
     const conversionVerb=value.trim().replace(/[.!?]+$/,'').match(/^(preview|apply|discard|cancel)\s+(?:the\s+)?conversion$/i)?.[1]?.toLowerCase();
     if(conversionVerb&&conversionRef.current){
       const pending=conversionRef.current;
-      if(conversionVerb==='apply')acceptConversion();
+      if(conversionVerb==='apply')acceptConversion(true);
       else if(conversionVerb==='preview')await previewConversion(pending,signal);
       else {setConversion(null);conversionRef.current=null;setMessage('Conversion discarded.');}
       setText('');return;
@@ -347,25 +447,22 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     if(isLayoutUtterance(value)){voiceSession.current?.interruptSpeech();setClarification(null);setText('');await runLayoutCritique(signal);return;}
     if(isVisualUtterance(value)||isShapeUtterance(value)||isShapeReconsideration(value)){voiceSession.current?.interruptSpeech();setClarification(null);setText('');await runVisualDesign(signal,isShapeUtterance(value)||isShapeReconsideration(value),isShapeReconsideration(value));return;}
     const history=historyCommand(value);
-    if(history){voiceSession.current?.interruptSpeech();historyAction(history.type,history.steps);setText('');return;}
+    if(history){voiceSession.current?.interruptSpeech();historyAction(history.type,history.steps,true);setText('');return;}
     const proposal=proposalCommand(value);
     if(proposal){
       voiceSession.current?.interruptSpeech();setClarification(null);setText('');
-      const current=sceneRef.current;
       const available={design:!!visualRef.current&&visualRef.current.scene===current,layout:!!layoutRef.current&&layoutRef.current.scene===current,review:!!reviewRef.current&&reviewRef.current.scene===current&&reviewRef.current.finding.actions.length>0};
       const matches=proposal.target==='current'?(Object.keys(available) as (keyof typeof available)[]).filter(key=>available[key]):[proposal.target];
       if(matches.length!==1||!available[matches[0]]){setMessage(matches.length>1?'Say “apply design”, “apply layout”, or “apply review” to choose a suggestion.':`No ${proposal.target==='current'?'suggestion':proposal.target+' proposal'} is waiting to ${proposal.verb}.`);return;}
       const target=matches[0];
-      if(proposal.verb==='apply'){if(target==='design')acceptVisual();else if(target==='layout')acceptLayout();else acceptReview();}
+      if(proposal.verb==='apply'){if(target==='design')acceptVisual(true);else if(target==='layout')acceptLayout(true);else acceptReview(true);}
       else {if(target==='design'){setVisual(null);visualRef.current=null;}else if(target==='layout'){setLayout(null);layoutRef.current=null;}else {setReview(null);reviewRef.current=null;}setMessage(`${target[0].toUpperCase()+target.slice(1)} suggestion discarded.`);}
       return;
     }
-    const current=sceneRef.current;
     const purposeFix=correctedPurpose(value);
     if(purposeFix){const next=execute(current,[{type:'SET_PURPOSE',purpose:purposeFix}]);commitPlanned(next,value,'fallback',0,0,current,[{type:'SET_PURPOSE',purpose:purposeFix}]);return;}
     const selected=readSelection();
-    let pending=clarificationRef.current;
-    if(pending&&/^(cancel|never mind|nevermind|skip)$/i.test(value.trim().replace(/[.!?]+$/,''))){voiceSession.current?.interruptSpeech();setClarification(null);setMessage('Pending command cancelled.');setText('');return;}
+    pending=clarificationRef.current;
     const revision=!!pending&&'revision' in pending&&!!pending.revision||!pending&&isCorrection(value);
     const previous=revision?lastApplied.current:null;
     if(revision&&(!previous||previous.after!==current))throw new Error('There is no unchanged recent command to correct. Please give the full command.');
@@ -383,6 +480,7 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
       const result=await api<{actions:unknown[];mode:'llm'|'fallback';question?:string;intent_suggestion?:{type:DiagramType|null;reason:string}}>('/api/plan',JSON.stringify({text:value,pending_command:pending?.kind==='question'?pending.command:undefined,clarification_answer:pending?.kind==='question'?value:undefined,revision_of:revision?previous!.command:undefined,previous_actions:revision?previous!.actions:undefined,nodes:base.nodes,last_command:lastApplied.current?.after===base?lastApplied.current.command:undefined,last_actions:lastApplied.current?.after===base?lastApplied.current.actions:[],edges:base.edges,groups:base.groups||[],containers:base.containers||[],diagram_context:confirmedIntent?{...base.context,type:confirmedIntent,source:'confirmed'}:base.context,recent_ids:base.recentIds,selected_node_id:selectedNode,selected_node_ids:selectedNodes,selected_edge_id:selectedArrow,recent_edge_id:base.recentEdgeId||null}),{'Content-Type':'application/json'},signal);
       plannerMs=performance.now()-started;
       if(signal?.aborted)return;
+      commandContextRef.current?.assertCurrent();
       if(sceneRef.current!==current)throw new Error('The canvas changed while I was planning. Please repeat the command.');
       if(result.intent_suggestion){
         if(result.intent_suggestion.type){await applyCommand(value,signal,result.intent_suggestion.type);return;}
@@ -390,10 +488,10 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
       }
       if(result.question){
         if(pending?.kind==='question'&&pending.turns>=3)throw new Error('I still need more detail. Please start the command again with the component names.');
-        setClarification({kind:'question',question:result.question,command:pending?.command||value,turns:(pending?.kind==='question'?pending.turns:0)+1,revision});
-        setMessage(result.question);setText('');voiceSession.current?.speakQuestion(result.question);return;
+        setClarification({...makeMeta(result.question,pending?.command||value,[],revision),kind:'question',turns:(pending?.kind==='question'?pending.turns:0)+1});
+        setMessage(result.question);setText('');if(!livekit)voiceSession.current?.speakQuestion(result.question);return;
       }
-      actions=bindSelection(result.actions,null);if(actions.length===1&&actions[0].type==='NEW_DIAGRAM'){voiceSession.current?.stop();await onPersist(writeProject(sceneRef.current,logs,latest,files));await onCreate();return;}if(confirmedIntent)actions=[{type:'SET_DIAGRAM_CONTEXT',diagramType:confirmedIntent,source:'confirmed'},...actions];mode=result.mode;
+      actions=bindSelection(result.actions,null);if(actions.length===1&&actions[0].type==='NEW_DIAGRAM'){voiceSession.current?.stop();await onPersist(writeProject(sceneRef.current,logs,latest,files,revisionRef.current));await onCreate();return;}if(confirmedIntent)actions=[{type:'SET_DIAGRAM_CONTEXT',diagramType:confirmedIntent,source:'confirmed'},...actions];mode=result.mode;
       if(pending?.kind==='question')command=pending.command;
     }
     let next:Scene;
@@ -408,8 +506,8 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     }
     catch(error){
       if(error instanceof SceneError&&error.clarification&&error.reference){
-        setClarification({kind:'node',actions:error.actions||actions,reference:error.reference,candidateIds:error.candidateIds,question:error.message,command,mode,revision});
-        setMessage(error.message);setText('');voiceSession.current?.speakQuestion(error.message);return;
+        setClarification({...makeMeta(error.message,command,error.candidateIds,revision),kind:'node',actions:error.actions||actions,reference:error.reference,mode});
+        setMessage(error.message);setText('');if(!livekit)voiceSession.current?.speakQuestion(error.message);return;
       }
       throw error;
     }
@@ -417,13 +515,125 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     const editMs=performance.now()-editStarted;
     commitPlanned(next,revision?`Corrected: ${command}`:command,mode,plannerMs,editMs,base,actions,revision?previous!.command:command);
   };
+  gatewayExecuteRef.current=async(request,context)=>{
+    if(request.source==='livekit'&&/\b(?:delete|remove|clear|wipe|disconnect|unlink)\b/i.test(request.transcript))
+      return {outcome:'rejected',reason:'Destructive voice edit needs a typed confirmation.'};
+    context.assertCurrent();
+    commandContextRef.current=context;
+    executingCommandIdRef.current=request.commandId;
+    try{
+      try{await applyCommand(request.transcript,context.signal,undefined,{source:request.source});}
+      catch(error){
+        if(error instanceof SafetyRejectionError)return {outcome:'rejected',reason:error.message.slice(0,300)};
+        if(error instanceof ApiError){
+          if(error.status===422)return {outcome:'rejected',reason:error.message.slice(0,300)};
+          if(error.status===503)return {outcome:'failed',reason:`planner_unavailable: ${error.message}`.slice(0,300)};
+          if(error.status===429)return {outcome:'failed',reason:`rate_limited: ${error.message}`.slice(0,300)};
+          return {outcome:'failed',reason:`http_${error.status}: ${error.message}`.slice(0,300)};
+        }
+        throw error;
+      }
+      const after=revisionRef.current;
+      if(after>request.expectedRevision)return {outcome:'applied',persistence:'pending'};
+      const pending=clarificationRef.current;
+      return pending?{outcome:'clarification_required',reason:pending.question.slice(0,300)}:{outcome:'no_change'};
+    }finally{commandContextRef.current=null;executingCommandIdRef.current=null;}
+  };
+  const getGateway=()=>gatewayRef.current??(gatewayRef.current=new CommandGateway({
+    snapshot:()=>({revision:revisionRef.current,contextEpoch:contextEpochRef.current}),
+    isRequestActive:request=>request.projectId===projectId&&(request.source!=='livekit'||!!request.sessionId&&!!roomSession.current?.isActiveSession(request.sessionId)),
+    execute:(request,context)=>gatewayExecuteRef.current(request,context),
+    storageKey:`voxraft.command-journal.v1.${projectId}`,
+    maxQueueDepth:8,
+    onStateChange:setGatewayState
+  }));
+  const submitCommand=async(transcript:string,source:'typed'|'legacy',signal?:AbortSignal)=>{
+    const snapshot=getSnapshot();
+    const commandId=`${source}:${crypto.randomUUID()}`;
+    const request:CommandRequest={version:1,commandId,source,projectId,expectedRevision:snapshot.revision,
+      contextEpoch:snapshot.contextEpoch,selection:snapshot.selection,transcript};
+    if(signal)signal.addEventListener('abort',()=>getGateway().cancel(commandId),{once:true});
+    const receipt=await getGateway().submit(request);
+    setLastReceipt({commandId:receipt.commandId,outcome:receipt.outcome,committedRevision:receipt.committedRevision,persistence:receipt.persistence,reason:receipt.reason,source});
+    return receipt;
+  };
   const run=useCallback(async(command:string)=>{
-    const value=command.trim();if(!value||status!=='idle'||voice.active)return;
+    const value=command.trim();if(!value||status!=='idle')return;
     setMessage('');setLatest(value);setStatus('planning');
-    try{await applyCommand(value);}catch(error){const detail=error instanceof Error?error.message:String(error);setMessage(detail);log(detail,'error');}
+    try{const receipt=await submitCommand(value,'typed');if(['failed','rejected','stale_revision','cancelled','outcome_unknown'].includes(receipt.outcome))throw new Error(receipt.reason||receipt.outcome.replaceAll('_',' '));}
+    catch(error){const detail=error instanceof Error?error.message:String(error);setMessage(detail);log(detail,'error');}
     finally{setStatus('idle');}
-  },[status,voice.active]);
+  },[status]);
+  const roomSession=useRef<LiveKitSession|null>(null);
+  const [transport,setTransport]=useState<'legacy'|'livekit'|'failed'|'loading'>('loading');
+  const [speechMode,setSpeechMode]=useState<SpeechMode>('connection');
+  const [mutationEnabled,setMutationEnabled]=useState(false);
+  useEffect(()=>{
+    if(transport!=='loading')return;
+    let active=true;
+    void fetch('/api/voice/config',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+      .then(async res=>{
+        const config=res.ok?await res.json():null;
+        const mode=config?.transport;
+        if(mode!=='legacy'&&mode!=='livekit')throw new Error();
+        if(active){setTransport(mode);setSpeechMode(config?.speechMode==='gnani'?'gnani':'connection');setMutationEnabled(config?.mutationEnabled===true);}
+      }).catch(()=>{if(active)setTransport('failed');});
+    return ()=>{active=false;};
+  },[transport]);
+  const livekit=transport==='livekit';
+  const rpcHandlers=mutationEnabled?{
+    isCurrentProject:()=>!!roomSession.current,
+    snapshot:async(request:VoiceSnapshotRequest):Promise<VoiceSnapshotResponse>=>{
+      const snapshot=getSnapshot();
+      return {version:1,commandId:request.commandId,turnId:request.turnId,sessionId:request.sessionId,projectId,sequence:request.sequence,
+        sceneRevision:snapshot.revision,contextEpoch:snapshot.contextEpoch,selection:snapshot.selection,keyterms:livekitKeyTerms(snapshot.scene)};
+    },
+    execute:async(request:VoiceCommandRequest):Promise<VoiceCommandReceipt>=>{
+      const receipt=await getGateway().submit(request);
+      setLastReceipt({commandId:receipt.commandId,outcome:receipt.outcome,committedRevision:receipt.committedRevision,persistence:receipt.persistence,reason:receipt.reason,source:'livekit'});
+      console.info({component:'voice.command',atMs:performance.now(),commandId:receipt.commandId,turnId:request.turnId,sequence:request.sequence,outcome:receipt.outcome,
+        committedRevision:receipt.committedRevision,persistence:receipt.persistence,
+        replayed:receipt.replayed,reason:receipt.reason,timing:receipt.timing});
+      setShadowEvents(old=>[`Voice command: ${receipt.outcome.replaceAll('_',' ')} · rev ${receipt.committedRevision}${receipt.outcome==='applied'?` (${receipt.persistence==='saved'?'saved':'saving…'})`:''}`,...old].slice(0,12));
+      return {...receipt,turnId:request.turnId,sessionId:request.sessionId,sequence:request.sequence};
+    }
+  }:undefined;
   const startVoiceSession=async()=>{
+    if(transport==='loading'||roomSession.current)return;
+    if(transport==='failed'){setTransport('loading');return;}
+    if(livekit){
+      if(status!=='idle')return;
+      setMessage('');
+      setShadowEvents([]);setShadowInterim('');
+      const room=new LiveKitSession(projectId,next=>{
+        if(roomSession.current!==room)return;
+        setVoice(next);
+        if(!next.active){
+          const endedId=room.getSessionId();
+          if(endedId)gatewayRef.current?.cancelBySession(endedId);
+          setClarification(null);
+          roomSession.current=null;
+          setMessage(next.detail||'Disconnected');setShadowInterim('');
+        }
+      },speechMode,(turn:TurnEvent)=>{
+        if(roomSession.current!==room)return;
+        console.info({component:'voice.turn',atMs:performance.now(),turnId:turn.turnId,sequence:turn.sequence,
+          text:turn.text,startMs:turn.startMs,endMs:turn.endMs,recognitionMs:turn.recognitionMs,reason:turn.reason});
+        setShadowInterim('');
+        setShadowEvents(old=>[`Transcript: “${turn.text}”`,...old].slice(0,12));
+        if(mutationEnabled)return;
+        void fetch('/api/voice/shadow',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({sessionId:turn.sessionId,projectId:turn.projectId,turnId:turn.turnId,
+            text:turn.text,sequence:turn.sequence}),signal:AbortSignal.timeout(5000)})
+          .then(async res=>{if(!res.ok)throw new Error();return res.json();})
+          .then(result=>{if(roomSession.current===room)setShadowEvents(old=>[
+            `Shadow route: ${String(result.route)} · ${String(result.reason)}`,...old].slice(0,12));})
+          .catch(()=>{if(roomSession.current===room)setShadowEvents(old=>['Shadow route unavailable',...old].slice(0,12));});
+      },interim=>{if(roomSession.current===room)setShadowInterim(interim);},rpcHandlers);
+      roomSession.current=room;
+      await room.start();
+      return;
+    }
     if(voiceSession.current||status!=='idle')return;
     setMessage('');
     const session=new VoiceSession({
@@ -432,7 +642,8 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
       onPartialTranscript:setLiveTranscript,
       onExecute:async(value,signal,timing)=>{
         const before=sceneRef.current,commandStarted=performance.now();
-        await applyCommand(value,signal);
+        const receipt=await submitCommand(value,'legacy',signal);
+        if(['failed','rejected','stale_revision','cancelled','outcome_unknown'].includes(receipt.outcome))throw new Error(receipt.reason||receipt.outcome);
         if(!timing||signal.aborted||sceneRef.current===before)return;
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
           if(signal.aborted)return;
@@ -447,9 +658,23 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     try{await session.start();}
     catch(error){voiceSession.current=null;setMessage(error instanceof Error?error.message:String(error));}
   };
-  const stopVoiceSession=()=>{voiceSession.current?.stop();voiceSession.current=null;setClarification(null);};
-  useEffect(()=>()=>{voiceSession.current?.stop();voiceSession.current=null;},[]);
-  const historyAction=(type:'UNDO'|'REDO',steps=1)=>{try{const next=execute(sceneRef.current,[{type,steps}]);setClarification(null);setScene(next);sceneRef.current=next;lastApplied.current=null;log(`${type==='UNDO'?'Undo':'Redo'}${steps>1?` ${steps} steps`:''}`,'info');setMessage('');}catch(error){setMessage((error as Error).message);}};
+  const stopVoiceSession=()=>{
+    if(roomSession.current){void roomSession.current.stop();return;}
+    voiceSession.current?.stop();voiceSession.current=null;setClarification(null);};
+  useEffect(()=>{
+    const leave=()=>{void roomSession.current?.stop();};
+    window.addEventListener('pagehide',leave);
+    return ()=>{
+      window.removeEventListener('pagehide',leave);
+      const room=roomSession.current;
+      roomSession.current=null;
+      void room?.stop();
+      gatewayRef.current?.close();gatewayRef.current=null;
+      voiceSession.current?.stop();
+      voiceSession.current=null;
+    };
+  },[projectId]);
+  const historyAction=(type:'UNDO'|'REDO',steps=1,asCommand=false)=>{try{const next=execute(sceneRef.current,[{type,steps}]);setClarification(null);commitScene(next,undefined,undefined,asCommand);lastApplied.current=null;log(`${type==='UNDO'?'Undo':'Redo'}${steps>1?` ${steps} steps`:''}`,'info');setMessage('');}catch(error){if(asCommand)throw error;setMessage((error as Error).message);}};
   const downloadBlob=(filename:string,blob:Blob)=>{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);};
   const download=(filename:string,data:string)=>downloadBlob(filename,new Blob([data],{type:'application/json'}));
   const exportScene=()=>download('voxraft.excalidraw',JSON.stringify({type:'excalidraw',version:2,source:'bolcanvas',elements,appState:{viewBackgroundColor:'#ffffff'},files},null,2));
@@ -457,7 +682,7 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
   const createShare=async()=>{
     setShareBusy(true);
     try{
-      const serialized=writeProject(sceneRef.current,logs,latest,files);
+      const serialized=writeProject(sceneRef.current,logs,latest,files,revisionRef.current);
       await onPersist(serialized);
       const saved=await fetch(`/api/projects/${encodeURIComponent(projectId)}`);
       if(!saved.ok)throw new Error('Could not verify the saved diagram.');
@@ -496,15 +721,15 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
       setMessage('Choose “Save as PDF” in the print dialog.');
     }catch(error){setMessage(`Export failed: ${error instanceof Error?error.message:String(error)}`);}
   };
-  const clear=()=>{if(!scene.nodes.length&&!scene.edges.length&&!scene.extras?.length)return;if(!window.confirm('Clear this diagram? You can undo this.'))return;const next=clearScene(sceneRef.current);sceneRef.current=next;setScene(next);setClarification(null);lastApplied.current=null;setSelectedId(null);setSelectedIds([]);setSelectedEdge(null);log('Clear diagram','info');setLatest('');setText('');setMessage('Canvas cleared. Undo will restore it.');};
-  const savePurpose=()=>{const purpose=purposeDraft.trim();if(purpose===sceneRef.current.context.purpose)return;try{const next=execute(sceneRef.current,[{type:'SET_PURPOSE',purpose}]);sceneRef.current=next;setScene(next);lastApplied.current=null;}catch(error){setMessage(error instanceof Error?error.message:String(error));}};
-  const rememberNote=()=>{const note=noteDraft.trim();if(!note)return;try{const next=execute(sceneRef.current,[{type:'REMEMBER_NOTE',note}]);sceneRef.current=next;setScene(next);lastApplied.current=null;setNoteDraft('');setMessage('Decision saved for this diagram.');}catch(error){setMessage(error instanceof Error?error.message:String(error));}};
-  const forgetNote=(note:string)=>{try{const next=execute(sceneRef.current,[{type:'FORGET_NOTE',note}]);sceneRef.current=next;setScene(next);lastApplied.current=null;setMessage('Decision removed.');}catch(error){setMessage(error instanceof Error?error.message:String(error));}};
+  const clear=()=>{if(!scene.nodes.length&&!scene.edges.length&&!scene.extras?.length)return;if(!window.confirm('Clear this diagram? You can undo this.'))return;const next=clearScene(sceneRef.current);commitScene(next);setClarification(null);lastApplied.current=null;setSelectedId(null);setSelectedIds([]);setSelectedEdge(null);log('Clear diagram','info');setLatest('');setText('');setMessage('Canvas cleared. Undo will restore it.');};
+  const savePurpose=()=>{const purpose=purposeDraft.trim();if(purpose===sceneRef.current.context.purpose)return;try{const next=execute(sceneRef.current,[{type:'SET_PURPOSE',purpose}]);commitScene(next);lastApplied.current=null;}catch(error){setMessage(error instanceof Error?error.message:String(error));}};
+  const rememberNote=()=>{const note=noteDraft.trim();if(!note)return;try{const next=execute(sceneRef.current,[{type:'REMEMBER_NOTE',note}]);commitScene(next);lastApplied.current=null;setNoteDraft('');setMessage('Decision saved for this diagram.');}catch(error){setMessage(error instanceof Error?error.message:String(error));}};
+  const forgetNote=(note:string)=>{try{const next=execute(sceneRef.current,[{type:'FORGET_NOTE',note}]);commitScene(next);lastApplied.current=null;setMessage('Decision removed.');}catch(error){setMessage(error instanceof Error?error.message:String(error));}};
   const createSelectedContainer=()=>{
     if(selectedIds.length<2)return;
     const name=window.prompt('Name this container (for example, Backend cluster):')?.trim();
     if(!name)return;
-    try{const next=execute(sceneRef.current,[{type:'CREATE_CONTAINER',name,targets:selectedIds}]);sceneRef.current=next;setScene(next);lastApplied.current=null;setMessage(`Container “${name}” created. Undo will remove it.`);log(`Created container ${name}`,'info');setActiveMenu(null);}
+    try{const next=execute(sceneRef.current,[{type:'CREATE_CONTAINER',name,targets:selectedIds}]);commitScene(next);lastApplied.current=null;setMessage(`Container “${name}” created. Undo will remove it.`);log(`Created container ${name}`,'info');setActiveMenu(null);}
     catch(error){setMessage(error instanceof Error?error.message:String(error));}
   };
   const highlightContainer=(ids:string[])=>{
@@ -512,15 +737,15 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     excalidraw.current?.updateScene({appState:{selectedElementIds}});setActiveMenu(null);
   };
   const dissolveContainer=(id:string,name:string)=>{
-    try{const next=execute(sceneRef.current,[{type:'DELETE_CONTAINER',container:id}]);sceneRef.current=next;setScene(next);lastApplied.current=null;setMessage(`Container “${name}” removed. Its blocks remain; Undo will restore it.`);log(`Dissolved container ${name}`,'info');}
+    try{const next=execute(sceneRef.current,[{type:'DELETE_CONTAINER',container:id}]);commitScene(next);lastApplied.current=null;setMessage(`Container “${name}” removed. Its blocks remain; Undo will restore it.`);log(`Dissolved container ${name}`,'info');}
     catch(error){setMessage(error instanceof Error?error.message:String(error));}
   };
   const toggleContainer=(id:string,collapsed:boolean)=>{
-    try{const next=execute(sceneRef.current,[{type:'SET_CONTAINER_COLLAPSED',container:id,collapsed}]);sceneRef.current=next;setScene(next);lastApplied.current=null;setMessage(`${collapsed?'Collapsed':'Expanded'} container. Undo will restore it.`);}
+    try{const next=execute(sceneRef.current,[{type:'SET_CONTAINER_COLLAPSED',container:id,collapsed}]);commitScene(next);lastApplied.current=null;setMessage(`${collapsed?'Collapsed':'Expanded'} container. Undo will restore it.`);}
     catch(error){setMessage(error instanceof Error?error.message:String(error));}
   };
   const setContainerRoot=(id:string,nodeId:string)=>{
-    try{const next=execute(sceneRef.current,[{type:'SET_CONTAINER_ROOT',container:id,target:nodeId}]);sceneRef.current=next;setScene(next);lastApplied.current=null;setMessage('Central topic selected for this container.');}
+    try{const next=execute(sceneRef.current,[{type:'SET_CONTAINER_ROOT',container:id,target:nodeId}]);commitScene(next);lastApplied.current=null;setMessage('Central topic selected for this container.');}
     catch(error){setMessage(error instanceof Error?error.message:String(error));}
   };
   const containerDepth=(id:string)=>{let depth=0;let item=scene.containers?.find(container=>container.id===id);while(item?.parentId){depth++;item=scene.containers?.find(container=>container.id===item?.parentId);}return depth;};
@@ -528,7 +753,7 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
     <main className="main editor-main">
       <header className="topbar editor-topbar">
         <div className="editor-identity">
-          <button className="editor-back" onClick={()=>{const serialized=writeProject(sceneRef.current,logs,latest,files);void onPersist(serialized).then(()=>onDashboard(serialized))}} aria-label="Back to dashboard" title="Back to dashboard"><span>Voxraft</span></button>
+          <button className="editor-back" onClick={()=>{const serialized=writeProject(sceneRef.current,logs,latest,files,revisionRef.current);void onPersist(serialized).then(()=>onDashboard(serialized))}} aria-label="Back to dashboard" title="Back to dashboard"><span>Voxraft</span></button>
           <span className="editor-divider"/>
           <div className="editor-project-title"><strong>{projectName}</strong><span>{saveError?'Saved locally':'Autosave on'}</span></div>
         </div>
@@ -537,7 +762,7 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
           <button className="icon-action" title="Undo" aria-label="Undo" onClick={()=>historyAction('UNDO')} disabled={!scene.past.length||voice.active}><RotateCcw size={18}/></button>
           <button className="icon-action" title="Redo" aria-label="Redo" onClick={()=>historyAction('REDO')} disabled={!scene.future.length||voice.active}><RotateCw size={18}/></button>
           <span className="editor-divider"/>
-          <button className="editor-add-diagram" onClick={()=>{setActiveMenu(null);void startVoiceSession();}} disabled={voice.active||generating||status!=='idle'}><Mic size={16}/> Add by voice</button>
+          <button className="editor-add-diagram" onClick={()=>{setActiveMenu(null);void startVoiceSession();}} disabled={transport==='loading'||voice.active||generating||status!=='idle'}><Mic size={16}/> {livekit?'Connect mic':transport==='failed'?'Retry setup':'Add by voice'}</button>
           <div className="editor-menu-wrap"><button className="editor-menu-trigger" aria-expanded={activeMenu==='assist'} onClick={()=>setActiveMenu(activeMenu==='assist'?null:'assist')}><Sparkles size={17}/> Assist <ChevronDown size={14}/></button>
             {activeMenu==='assist'&&<div className="editor-popover editor-action-menu" role="menu"><strong>Improve this diagram</strong><button onClick={()=>{setActiveMenu(null);void runReview().catch(error=>setMessage(error instanceof Error?error.message:String(error)))}} disabled={reviewing||!hasDiagramIntent||scene.nodes.length<2}><Sparkles size={17}/> Review structure</button><button onClick={()=>{setActiveMenu(null);void runLayoutCritique().catch(error=>setMessage(error instanceof Error?error.message:String(error)))}} disabled={critiquing||!hasDiagramIntent||scene.nodes.length<2}><LayoutGrid size={17}/> Critique layout</button><button onClick={()=>{setActiveMenu(null);void runVisualDesign().catch(error=>setMessage(error instanceof Error?error.message:String(error)))}} disabled={designing||!hasDiagramIntent||!scene.nodes.length}><Palette size={17}/> Design suggestion</button><small>Suggestions preview before you apply them.</small></div>}
           </div>
@@ -558,14 +783,14 @@ export default function App({projectId,storageId,projectName,initialProject,onPe
         </div>
       </section>
       <div className="proposal-stack">
-      {visibleConversion&&<aside className="layout-critique-card conversion-card" role="status"><div className="layout-critique-copy"><strong>Convert to {diagramName(visibleConversion.target)}</strong><span>{visibleConversion.preview?'Review the proposed shapes, connections, and positions.':'Choose a meaning for each connection that cannot be mapped safely.'}</span>{!visibleConversion.preview&&conversionQuestions(scene,visibleConversion.target).map(edge=><label key={edge.id} className="conversion-choice">{scene.nodes.find(node=>node.id===edge.sourceId)?.label} → {scene.nodes.find(node=>node.id===edge.targetId)?.label}<select aria-label={`Meaning of ${edge.id}`} value={visibleConversion.choices[edge.id]||''} onChange={event=>setConversion(current=>current?{...current,choices:{...current.choices,[edge.id]:event.target.value as typeof edge.relation&string}}:current)}><option value="">Choose meaning</option>{conversionOptions(visibleConversion.target,edge).map(kind=><option key={kind} value={kind}>{kind.replaceAll('_',' ')}</option>)}</select></label>)}{!visibleConversion.preview&&conversionRootChoices(scene,visibleConversion.target).length>0&&<label className="conversion-choice">Central topic<select aria-label="Central topic for conversion" value={visibleConversion.rootId} onChange={event=>setConversion(current=>current?{...current,rootId:event.target.value}:current)}><option value="">Choose central topic</option>{conversionRootChoices(scene,visibleConversion.target).map(node=><option key={node.id} value={node.id}>{node.label}</option>)}</select></label>}</div>{visibleConversion.preview&&<LayoutPreview scene={visibleConversion.preview} positions={Object.fromEntries(visibleConversion.preview.nodes.map(node=>[node.id,{x:node.x,y:node.y}]))}/>}<div className="layout-critique-actions">{visibleConversion.preview?<button className="apply-review" onClick={acceptConversion}>Apply conversion</button>:<button className="apply-review" disabled={visibleConversion.loading||conversionQuestions(scene,visibleConversion.target).some(edge=>!visibleConversion.choices[edge.id])||conversionRootChoices(scene,visibleConversion.target).length>0&&!visibleConversion.rootId} onClick={()=>void previewConversion(visibleConversion)}>{visibleConversion.loading?'Preparing…':'Preview conversion'}</button>}<button onClick={()=>{setConversion(null);conversionRef.current=null;setMessage('Conversion discarded.');}}>Discard</button></div></aside>}
-      {visibleVisual&&<aside className="layout-critique-card visual-design-card" role="status"><div className="layout-critique-copy"><strong>{visibleVisual.shapeOnly?'Shape suggestions':visibleVisual.result.mode==='agent'?'Visual Design Agent':'Diagram style review'}</strong><span>{visibleVisual.result.summary}</span>{visibleVisual.result.boundary_questions?.map(question=><small key={question} className="boundary-question">{question}</small>)}<small>Checked: {visibleVisual.result.tools_used.map(tool=>tool.replaceAll('_',' ')).join(' → ')}</small>{Object.entries(visibleVisual.result.shape_suggestions||{}).map(([id,suggestion])=>{const node=visibleVisual.scene.nodes.find(item=>item.id===id);return node?<small key={id} className="shape-suggestion"><strong>{node.label}: {node.shape} → {suggestion.shape}</strong> · {suggestion.reason}</small>:null;})}{!visibleVisual.shapeOnly&&<div className="visual-role-list">{visibleVisual.result.roles.slice(0,6).map(item=><span key={item.id}><i style={{background:visibleVisual.result.node_styles[item.id]?.color}}/>{item.label} · {item.group||item.role}</span>)}</div>}</div><LayoutPreview scene={visibleVisual.preview} positions={Object.fromEntries(visibleVisual.preview.nodes.map(node=>[node.id,{x:node.x,y:node.y}]))}/><div className="layout-critique-actions"><button className="apply-review" onClick={acceptVisual}>{visibleVisual.shapeOnly?'Apply shapes':'Apply design'}</button><button onClick={()=>setVisual(null)}>Discard</button></div></aside>}
-      {visibleLayout&&<aside className="layout-critique-card" role="status"><div className="layout-critique-copy"><strong>{visibleLayout.result.mode==='agent'?'Layout Critic Agent':'Measured layout critique'} · {visibleLayout.result.selected} proposal</strong><span>{visibleLayout.result.summary}</span><small>Score {visibleLayout.result.scores.current.score} → {visibleLayout.result.scores[visibleLayout.result.selected].score} · Checked: {visibleLayout.result.tools_used.map(tool=>tool.replaceAll('_',' ')).join(' → ')}</small></div><LayoutPreview scene={visibleLayout.scene} positions={visibleLayout.positions}/><div className="layout-critique-actions"><button className="apply-review" onClick={acceptLayout}>Apply layout</button><button onClick={()=>setLayout(null)}>Discard</button></div></aside>}
-      {visibleReview&&<aside className="diagram-insight agent-review" role="status"><Sparkles size={18}/><div><strong>{scene.context.type==='mindmap'?'Mind map review':scene.context.type==='hierarchy'?'Hierarchy review':scene.context.type==='brainstorming'?'Idea review':scene.context.type==='flowchart'?'Flowchart review':scene.context.type==='mixed'?'Mixed diagram review':visibleReview.mode==='agent'?'Architecture Review Agent':'Graph review'} · {visibleReview.finding.title}</strong><span>{visibleReview.finding.message}</span><small>Checked: {visibleReview.tools.map(tool=>tool.replaceAll('_',' ')).join(' → ')}</small></div><button onClick={highlightReview}>Highlight</button>{visibleReview.finding.actions.length>0&&<button className="apply-review" onClick={acceptReview}>Apply suggestion</button>}<button onClick={()=>setReview(null)} aria-label="Dismiss diagram review">Dismiss</button></aside>}
+      {visibleConversion&&<aside className="layout-critique-card conversion-card" role="status"><div className="layout-critique-copy"><strong>Convert to {diagramName(visibleConversion.target)}</strong><span>{visibleConversion.preview?'Review the proposed shapes, connections, and positions.':'Choose a meaning for each connection that cannot be mapped safely.'}</span>{!visibleConversion.preview&&conversionQuestions(scene,visibleConversion.target).map(edge=><label key={edge.id} className="conversion-choice">{scene.nodes.find(node=>node.id===edge.sourceId)?.label} → {scene.nodes.find(node=>node.id===edge.targetId)?.label}<select aria-label={`Meaning of ${edge.id}`} value={visibleConversion.choices[edge.id]||''} onChange={event=>setConversion(current=>current?{...current,choices:{...current.choices,[edge.id]:event.target.value as typeof edge.relation&string}}:current)}><option value="">Choose meaning</option>{conversionOptions(visibleConversion.target,edge).map(kind=><option key={kind} value={kind}>{kind.replaceAll('_',' ')}</option>)}</select></label>)}{!visibleConversion.preview&&conversionRootChoices(scene,visibleConversion.target).length>0&&<label className="conversion-choice">Central topic<select aria-label="Central topic for conversion" value={visibleConversion.rootId} onChange={event=>setConversion(current=>current?{...current,rootId:event.target.value}:current)}><option value="">Choose central topic</option>{conversionRootChoices(scene,visibleConversion.target).map(node=><option key={node.id} value={node.id}>{node.label}</option>)}</select></label>}</div>{visibleConversion.preview&&<LayoutPreview scene={visibleConversion.preview} positions={Object.fromEntries(visibleConversion.preview.nodes.map(node=>[node.id,{x:node.x,y:node.y}]))}/>}<div className="layout-critique-actions">{visibleConversion.preview?<button className="apply-review" onClick={()=>acceptConversion()}>Apply conversion</button>:<button className="apply-review" disabled={visibleConversion.loading||conversionQuestions(scene,visibleConversion.target).some(edge=>!visibleConversion.choices[edge.id])||conversionRootChoices(scene,visibleConversion.target).length>0&&!visibleConversion.rootId} onClick={()=>void previewConversion(visibleConversion)}>{visibleConversion.loading?'Preparing…':'Preview conversion'}</button>}<button onClick={()=>{setConversion(null);conversionRef.current=null;setMessage('Conversion discarded.');}}>Discard</button></div></aside>}
+      {visibleVisual&&<aside className="layout-critique-card visual-design-card" role="status"><div className="layout-critique-copy"><strong>{visibleVisual.shapeOnly?'Shape suggestions':visibleVisual.result.mode==='agent'?'Visual Design Agent':'Diagram style review'}</strong><span>{visibleVisual.result.summary}</span>{visibleVisual.result.boundary_questions?.map(question=><small key={question} className="boundary-question">{question}</small>)}<small>Checked: {visibleVisual.result.tools_used.map(tool=>tool.replaceAll('_',' ')).join(' → ')}</small>{Object.entries(visibleVisual.result.shape_suggestions||{}).map(([id,suggestion])=>{const node=visibleVisual.scene.nodes.find(item=>item.id===id);return node?<small key={id} className="shape-suggestion"><strong>{node.label}: {node.shape} → {suggestion.shape}</strong> · {suggestion.reason}</small>:null;})}{!visibleVisual.shapeOnly&&<div className="visual-role-list">{visibleVisual.result.roles.slice(0,6).map(item=><span key={item.id}><i style={{background:visibleVisual.result.node_styles[item.id]?.color}}/>{item.label} · {item.group||item.role}</span>)}</div>}</div><LayoutPreview scene={visibleVisual.preview} positions={Object.fromEntries(visibleVisual.preview.nodes.map(node=>[node.id,{x:node.x,y:node.y}]))}/><div className="layout-critique-actions"><button className="apply-review" onClick={()=>acceptVisual()}>{visibleVisual.shapeOnly?'Apply shapes':'Apply design'}</button><button onClick={()=>setVisual(null)}>Discard</button></div></aside>}
+      {visibleLayout&&<aside className="layout-critique-card" role="status"><div className="layout-critique-copy"><strong>{visibleLayout.result.mode==='agent'?'Layout Critic Agent':'Measured layout critique'} · {visibleLayout.result.selected} proposal</strong><span>{visibleLayout.result.summary}</span><small>Score {visibleLayout.result.scores.current.score} → {visibleLayout.result.scores[visibleLayout.result.selected].score} · Checked: {visibleLayout.result.tools_used.map(tool=>tool.replaceAll('_',' ')).join(' → ')}</small></div><LayoutPreview scene={visibleLayout.scene} positions={visibleLayout.positions}/><div className="layout-critique-actions"><button className="apply-review" onClick={()=>acceptLayout()}>Apply layout</button><button onClick={()=>setLayout(null)}>Discard</button></div></aside>}
+      {visibleReview&&<aside className="diagram-insight agent-review" role="status"><Sparkles size={18}/><div><strong>{scene.context.type==='mindmap'?'Mind map review':scene.context.type==='hierarchy'?'Hierarchy review':scene.context.type==='brainstorming'?'Idea review':scene.context.type==='flowchart'?'Flowchart review':scene.context.type==='mixed'?'Mixed diagram review':visibleReview.mode==='agent'?'Architecture Review Agent':'Graph review'} · {visibleReview.finding.title}</strong><span>{visibleReview.finding.message}</span><small>Checked: {visibleReview.tools.map(tool=>tool.replaceAll('_',' ')).join(' → ')}</small></div><button onClick={highlightReview}>Highlight</button>{visibleReview.finding.actions.length>0&&<button className="apply-review" onClick={()=>acceptReview()}>Apply suggestion</button>}<button onClick={()=>setReview(null)} aria-label="Dismiss diagram review">Dismiss</button></aside>}
       {visibleInsight&&<aside className="diagram-insight" role="status"><Sparkles size={18}/><div><strong>Design insight</strong><span>{visibleInsight.message}</span></div><button onClick={highlightInsight}>Highlight</button><button onClick={()=>setDismissedInsight(visibleInsight.key)} aria-label="Dismiss design insight">Dismiss</button></aside>}
       </div>
-      <section className="bottom-panel editor-dock">{voice.active&&<div className="editor-voice-status" role="status"><span className={`editor-voice-dot ${voice.phase.toLowerCase()}`}/><strong>{voice.phase==='EXECUTING'?'Drawing from speech…':voice.phase==='TRANSCRIBING'?'Transcribing…':voice.phase==='SPEECH_DETECTED'?'Hearing you…':voice.phase==='CONNECTING'?'Connecting microphone…':'Listening'}</strong><span>{liveTranscript?`“${liveTranscript}”`:voice.phase==='LISTENING'?voice.detail:latest?`“${latest}”`:voice.detail}</span></div>}<div className={`activity ${activityOpen||clarification||message||saveError||storageWarning?'is-open':''} ${!activityOpen?'is-compact':''}`}><div className="activity-title"><span>COMMAND ACTIVITY</span><span>{logs.length ? `${logs.length} recent`:'Ready when you are'}</span></div>{storageWarning&&<div className="alert" role="status">{storageWarning}</div>}{saveError&&<div className="alert" role="status">Account save failed: {saveError}. Your local copy is still available.</div>}{clarification&&<div className="clarification" role="status"><strong>{message||clarification.question}</strong><span>{clarification.kind==='node'?'Say or type a node name, or say “second one”.':'Say or type the missing detail.'} Speak to interrupt the question, or say “cancel” to discard it.</span><button onClick={()=>{voiceSession.current?.interruptSpeech();setClarification(null);setMessage('Pending command cancelled.');}} aria-label="Cancel clarification">Cancel</button></div>}{message&&!clarification&&<div className="alert" role="status">{message}</div>}{latest&&<div className="transcript"><Sparkles size={15}/><span>Latest</span><strong>“{latest}”</strong></div>}<div className="log-list">{logs.length?logs.slice(0,3).map((entry,i)=><div key={`${entry.time}-${i}`} className={`log ${entry.kind}`}><span className="log-mark">{entry.kind==='error'?'!':'↳'}</span><span>{entry.text}</span><time>{entry.time}</time></div>):<div className="no-activity">Commands and edits will appear here.</div>}</div></div>
-        <div className={`command-bar ${!scene.nodes.length&&!scene.extras?.length?'is-empty':''}`}><button className={`dock-voice ${voice.active?'active':''}`} onClick={voice.active?stopVoiceSession:()=>void startVoiceSession()} disabled={!voice.active&&status!=='idle'} aria-pressed={voice.active} title={voice.detail||'Hands-free voice session'}><span className="dock-voice-icon"><Mic size={18}/></span><span className="dock-voice-label">{voice.active?'Stop listening':'Start speaking'}</span><span className="dock-voice-wave" aria-hidden="true"><i/><i/><i/></span></button><span className="dock-separator"/><div className="command-input"><label htmlFor="command">{clarification?'Answer the question above':voice.active?'Voice session active · speak naturally':status==='planning'?'Planning diagram edit…':'Or type an architecture command'}</label><form onSubmit={e=>{e.preventDefault();void run(text);}}><input id="command" value={text} onChange={e=>setText(e.target.value)} placeholder={clarification?'e.g. The second service':!scene.nodes.length?'Create a frontend, a backend and a database…':'Describe a diagram change…'} disabled={status!=='idle'||voice.active}/><button disabled={!text.trim()||status!=='idle'||voice.active} aria-label="Send command"><CornerDownLeft size={18}/></button></form></div><button className={`dock-activity ${activityOpen?'active':''}`} onClick={()=>setActivityOpen(value=>!value)} aria-expanded={activityOpen} aria-label="Command activity" title="Command activity"><History size={18}/>{logs.length>0&&<span>{logs.length}</span>}</button></div>
+      <section className="bottom-panel editor-dock">{(voice.active||gatewayState.active||(lastReceipt&&(!livekit||mutationEnabled)))&&<div className="editor-voice-status" role="status"><span className={`editor-voice-dot ${voice.active?voice.phase.toLowerCase():gatewayState.active?'executing':lastReceipt?.outcome==='applied'?'listening':'failed'}`}/><strong>{gatewayState.active?`Processing command${gatewayState.queued>1?` (${gatewayState.queued} queued)`:'…'}`:clarification?'Clarification required':voice.active?(voice.mode==='livekit'?roomLabel(voice.phase):voice.phase==='EXECUTING'?'Drawing from speech…':voice.phase==='TRANSCRIBING'?'Transcribing…':voice.phase==='SPEECH_DETECTED'?'Hearing you…':voice.phase==='CONNECTING'?'Connecting microphone…':'Listening'):lastReceipt?.outcome==='applied'?`Command applied (rev ${lastReceipt.committedRevision})`:lastReceipt?.outcome==='rejected'?'Command rejected':lastReceipt?.outcome==='clarification_required'?'Clarification required':'Disconnected'}</strong><span>{gatewayState.active?'Executing commands in order':clarification?clarification.question:voice.active?(voice.mode==='livekit'?voice.detail:liveTranscript?`“${liveTranscript}”`:voice.phase==='LISTENING'?voice.detail:latest?`“${latest}”`:voice.detail):lastReceipt?.outcome==='applied'?(lastReceipt.persistence==='saved'?'Saved':lastReceipt.persistence==='failed'?'Save failed · local copy kept':'Saving…'):lastReceipt?.reason||''}</span></div>}<div className={`activity ${activityOpen||clarification||message||saveError||storageWarning?'is-open':''} ${!activityOpen?'is-compact':''}`}><div className="activity-title"><span>COMMAND ACTIVITY</span><span>{logs.length ? `${logs.length} recent`:'Ready when you are'}</span></div>{storageWarning&&<div className="alert" role="status">{storageWarning}</div>}{saveError&&<div className="alert" role="status">Account save failed: {saveError}. Your local copy is still available.</div>}{clarification&&<div className="clarification" role="status"><strong>{message||clarification.question}</strong><span>{clarification.kind==='node'?'Say or type a node name, or say “second one”.':clarification.kind==='confirm_label'?'Say or type the suggested name, “keep …” to use it as heard, or “cancel”.':clarification.kind==='confirm_reference'?'Say or type “yes”, the matching node name, or “cancel”.':'Say or type the missing detail.'} Speak to interrupt the question, or say “cancel” to discard it.</span><button onClick={()=>{voiceSession.current?.interruptSpeech();setClarification(null);setMessage('Pending command cancelled.');}} aria-label="Cancel clarification">Cancel</button></div>}{message&&!clarification&&<div className="alert" role="status">{message}</div>}{latest&&<div className="transcript"><Sparkles size={15}/><span>Latest</span><strong>“{latest}”</strong></div>}<div className="log-list">{logs.length?logs.slice(0,3).map((entry,i)=><div key={`${entry.time}-${i}`} className={`log ${entry.kind}`}><span className="log-mark">{entry.kind==='error'?'!':'↳'}</span><span>{entry.text}</span><time>{entry.time}</time></div>):<div className="no-activity">Commands and edits will appear here.</div>}</div></div>
+        {livekit&&speechMode==='gnani'&&(shadowInterim||shadowEvents.length>0)&&<div className="activity" aria-label={mutationEnabled?'Voice command activity':'Shadow voice activity'}>{shadowInterim&&<div className="transcript"><span>Hearing</span><strong>“{shadowInterim}”</strong></div>}{shadowEvents.map((entry,i)=><div className="log info" key={`${i}-${entry}`}><span className="log-mark">↳</span><span>{entry}</span></div>)}</div>}<div className={`command-bar ${!scene.nodes.length&&!scene.extras?.length?'is-empty':''}`}><button className={`dock-voice ${voice.active?'active':''}`} onClick={voice.active?stopVoiceSession:()=>void startVoiceSession()} disabled={transport==='loading'||voice.phase==='DISCONNECTING'||!voice.active&&status!=='idle'} aria-pressed={voice.active} title={voice.detail||(livekit?'Connect microphone without transcription':'Hands-free voice session')}><span className="dock-voice-icon"><Mic size={18}/></span><span className="dock-voice-label">{livekit?(voice.active?'Disconnect':voice.phase==='FAILED'?'Retry mic':'Connect mic'):transport==='failed'?'Retry setup':voice.active?'Stop listening':'Start speaking'}</span><span className="dock-voice-wave" aria-hidden="true"><i/><i/><i/></span></button><span className="dock-separator"/><div className="command-input"><label htmlFor="command">{clarification?'Answer the question above':livekit?(speechMode==='gnani'?(mutationEnabled?'Voice commands active · speak or type':'Shadow transcript preview · Diagram unchanged'):'Microphone connection only · Transcription off'):voice.active?'Voice session active · speak naturally':status==='planning'?'Planning diagram edit…':'Or type an architecture command'}</label><form onSubmit={e=>{e.preventDefault();void run(text);}}><input id="command" value={text} onChange={e=>setText(e.target.value)} placeholder={clarification?'e.g. The second service':!scene.nodes.length?'Create a frontend, a backend and a database…':'Describe a diagram change…'} disabled={status!=='idle'}/><button disabled={!text.trim()||status!=='idle'} aria-label="Send command"><CornerDownLeft size={18}/></button></form></div><button className={`dock-activity ${activityOpen?'active':''}`} onClick={()=>setActivityOpen(value=>!value)} aria-expanded={activityOpen} aria-label="Command activity" title="Command activity"><History size={18}/>{logs.length>0&&<span>{logs.length}</span>}</button></div>
       </section>
     </main>
   </div>;

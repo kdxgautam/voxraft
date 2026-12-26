@@ -50,6 +50,11 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --frozen
       - run: uv run pytest -q
+      - name: Isolated voice worker checks
+        working-directory: voice_agent
+        run: uv run --frozen python -m pytest -q
+      - name: Verify dispatch across environments
+        run: .venv/bin/python ../evals/livekit/verify_dispatch.py
 
   container:
     name: Container build
@@ -66,6 +71,7 @@ jobs:
         run: |
           VOXRAFT_CONTAINER="$(docker run --detach \
             --publish 127.0.0.1:8000:8000 \
+            --env VOXRAFT_ENV=development \
             --env AUTH_SECRET_KEY=ci-only-auth-secret-not-for-production-1234567890 \
             voxraft-app:${{ github.sha }})"
           trap 'docker rm --force "$VOXRAFT_CONTAINER" >/dev/null 2>&1 || true' EXIT

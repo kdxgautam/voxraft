@@ -57,6 +57,10 @@ def test_body_limit_before_parsing(tmp_path, monkeypatch):
             async def chunks():
                 yield b'x' * 2_000_000
                 yield b'x' * 2_000_000
+            assert (await client.post('/api/plan', content=chunks())).status_code == 401
+            assert (await client.post('/api/auth/sign-up', json={
+                'email': 'upload@example.test', 'password': 'correct-horse-battery'
+            })).status_code == 201
             streamed = await client.post('/api/plan', content=chunks())
             assert streamed.status_code == 413
             small = await client.post('/api/health', content=b'ok')

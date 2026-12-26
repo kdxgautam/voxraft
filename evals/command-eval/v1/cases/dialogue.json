@@ -1,0 +1,1116 @@
+{
+  "schemaVersion": "1",
+  "group": "dialogue",
+  "cases": [
+    {
+      "id": "cmd-correction-001",
+      "category": "correction",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Correction right after a move replaces the previous edit (full replacement plan), so the net result is one edit, not two.",
+      "source": "docs/evaluation-2026-11-15.md#Remaining measurements",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Move Frontend below API Gateway"
+        },
+        {
+          "say": "No, put it above the API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Move Frontend below API Gateway": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "Frontend",
+              "direction": "below",
+              "relativeTo": "API Gateway"
+            }
+          ]
+        },
+        "No, put it above the API Gateway": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "front",
+              "direction": "above",
+              "relativeTo": "gate"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "Frontend",
+          "direction": "above",
+          "relativeTo": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "Frontend",
+          "rel": "above",
+          "b": "API Gateway"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false,
+      "notes": "Without a configured planner the backend answers corrections with HTTP 503 (verified offline); this case uses an authored planner response."
+    },
+    {
+      "id": "cmd-correction-002",
+      "category": "correction",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "A correction with no previous command must be refused before any planning.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "No, use Redis instead"
+        }
+      ],
+      "expectedExecutionPath": "rejected",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "no unchanged recent command"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-correction-003",
+      "category": "correction",
+      "difficulty": "hard",
+      "split": "heldout",
+      "description": "A manual canvas edit between the command and its correction invalidates the correction; it must not overwrite the manual change.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Add Redis"
+        },
+        {
+          "manualEdit": {
+            "kind": "move",
+            "node": "gate",
+            "x": 900,
+            "y": 500
+          }
+        },
+        {
+          "say": "No, add Kafka instead"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Redis"
+        },
+        {
+          "op": "noNode",
+          "label": "Kafka"
+        },
+        {
+          "op": "position",
+          "node": "API Gateway",
+          "x": 900,
+          "y": 500
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "no unchanged recent command"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-correction-004",
+      "category": "correction",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Correct a creation: the replacement plan contains only the new block, so the original one disappears.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Add Redis"
+        },
+        {
+          "say": "No, add Kafka instead"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            }
+          ]
+        },
+        "No, add Kafka instead": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Kafka"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Kafka"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeLabels",
+          "labels": [
+            "Kafka"
+          ]
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-correction-005",
+      "category": "correction",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Spoken purpose correction is handled in the browser without planning.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Actually, this diagram is for payment processing"
+        }
+      ],
+      "expectedExecutionPath": "frontend_local",
+      "expectedSceneInvariants": [
+        {
+          "op": "contextPurpose",
+          "value": "payment processing"
+        },
+        {
+          "op": "nodeCount",
+          "value": 4
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-undo_redo-001",
+      "category": "undo_redo",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Undo removes the last added block and makes redo available. Handled in the browser.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": "architecture",
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            }
+          ],
+          "edges": [],
+          "history": [
+            [
+              {
+                "type": "ADD_NODE",
+                "label": "Redis",
+                "id": "redis"
+              }
+            ]
+          ]
+        }
+      },
+      "steps": [
+        {
+          "say": "undo"
+        }
+      ],
+      "expectedExecutionPath": "frontend_local",
+      "expectedResolvedActions": [
+        {
+          "type": "UNDO",
+          "steps": 1
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noNode",
+          "label": "Redis"
+        },
+        {
+          "op": "canRedo",
+          "value": true
+        },
+        {
+          "op": "nodeCount",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-undo_redo-002",
+      "category": "undo_redo",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Redo restores what undo removed.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": "architecture",
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            }
+          ],
+          "edges": [],
+          "history": [
+            [
+              {
+                "type": "ADD_NODE",
+                "label": "Redis",
+                "id": "redis"
+              }
+            ]
+          ],
+          "undone": 1
+        }
+      },
+      "steps": [
+        {
+          "say": "redo"
+        }
+      ],
+      "expectedExecutionPath": "frontend_local",
+      "expectedResolvedActions": [
+        {
+          "type": "REDO",
+          "steps": 1
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Redis"
+        },
+        {
+          "op": "canRedo",
+          "value": false
+        },
+        {
+          "op": "nodeCount",
+          "value": 2
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-undo_redo-003",
+      "category": "undo_redo",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Undo on a canvas with no history is refused with a message and no change.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "undo"
+        }
+      ],
+      "expectedExecutionPath": "rejected",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "Nothing to undo"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-undo_redo-004",
+      "category": "undo_redo",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Repeated word \"undo undo\" undoes two steps in one command (replay case; the browser handles it before the backend).",
+      "source": "backend/replay_cases.json#repeated undo",
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": "architecture",
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            }
+          ],
+          "edges": [],
+          "history": [
+            [
+              {
+                "type": "ADD_NODE",
+                "label": "Redis",
+                "id": "redis"
+              }
+            ],
+            [
+              {
+                "type": "ADD_NODE",
+                "label": "Kafka",
+                "id": "kafka"
+              }
+            ],
+            [
+              {
+                "type": "ADD_NODE",
+                "label": "Elasticsearch",
+                "id": "elasticsearch"
+              }
+            ]
+          ]
+        }
+      },
+      "steps": [
+        {
+          "say": "undo undo"
+        }
+      ],
+      "backendResponses": {
+        "undo undo": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UNDO",
+              "steps": 2
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "frontend_local",
+      "expectedActions": [
+        {
+          "type": "UNDO",
+          "steps": 2
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "UNDO",
+          "steps": 2
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Redis"
+        },
+        {
+          "op": "noNode",
+          "label": "Kafka"
+        },
+        {
+          "op": "noNode",
+          "label": "Elasticsearch"
+        },
+        {
+          "op": "nodeCount",
+          "value": 2
+        },
+        {
+          "op": "canRedo",
+          "value": true
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-undo_redo-005",
+      "category": "undo_redo",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Redo with nothing to redo is refused with a message and no change.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "redo"
+        }
+      ],
+      "expectedExecutionPath": "rejected",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "Nothing to redo"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-undo_redo-006",
+      "category": "undo_redo",
+      "difficulty": "hard",
+      "split": "heldout",
+      "description": "A new edit after an undo discards the redo stack, so a later \"redo\" has nothing to restore.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": "architecture",
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            }
+          ],
+          "edges": [],
+          "history": [
+            [
+              {
+                "type": "ADD_NODE",
+                "label": "Redis",
+                "id": "redis"
+              }
+            ]
+          ],
+          "undone": 1
+        }
+      },
+      "steps": [
+        {
+          "say": "Add Kafka"
+        },
+        {
+          "say": "redo"
+        }
+      ],
+      "backendResponses": {
+        "Add Kafka": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Kafka"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Kafka"
+        },
+        {
+          "op": "noNode",
+          "label": "Redis"
+        },
+        {
+          "op": "canRedo",
+          "value": false
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "Nothing to redo"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-review_design-001",
+      "category": "review_design",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "A review request is routed to the review agent, never parsed as a scene edit. Only the routing is verified offline; review output quality is not evaluated.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Review this diagram"
+        }
+      ],
+      "expectedExecutionPath": "review_agent",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-review_design-002",
+      "category": "review_design",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "A readability request is routed to the layout critique agent. Only routing is verified offline.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Make this diagram easier to read"
+        }
+      ],
+      "expectedExecutionPath": "layout_agent",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-review_design-003",
+      "category": "review_design",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "A styling request is routed to the visual design agent. Only routing is verified offline.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Style this diagram"
+        }
+      ],
+      "expectedExecutionPath": "visual_agent",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-review_design-004",
+      "category": "review_design",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Shape suggestion request is routed to the visual design agent. Only routing is verified offline.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Suggest meaningful shapes for this diagram"
+        }
+      ],
+      "expectedExecutionPath": "visual_agent",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-review_design-005",
+      "category": "review_design",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Replay case \"arrange diagram\": the saved expectation is an ARRANGE action. The backend returns ARRANGE, but the browser routes this exact phrase to the layout critique first, so ARRANGE is unreachable from text or voice for this phrase.",
+      "source": "backend/replay_cases.json#arrange diagram",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Arrange the diagram"
+        }
+      ],
+      "backendResponses": {
+        "Arrange the diagram": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ARRANGE"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ARRANGE"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": true,
+      "knownGapIn": [
+        "frontend"
+      ],
+      "knownGapNote": "App.tsx isLayoutUtterance() matches \"arrange the diagram\" and calls the layout critique before the text reaches /api/plan, so the ARRANGE action that backend/replay_cases.json expects (and that the backend does return) is never requested from the UI."
+    },
+    {
+      "id": "cmd-review_design-006",
+      "category": "review_design",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Vague design request (\"make the diagram look nicer\") is not one of the recognised review, layout or style phrases. Intended: route to a design agent or ask; it must not become a new block.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Make the diagram look nicer"
+        }
+      ],
+      "backendResponses": {
+        "Make the diagram look nicer": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "diagram look nicer"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "visual_agent",
+      "expectedActions": [],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": true,
+      "knownGapNote": "No frontend predicate matches this phrase and the neutral-canvas local parser treats \"make <anything>\" as block creation, so a block labelled \"diagram look nicer\" is added."
+    },
+    {
+      "id": "cmd-unsupported-001",
+      "category": "unsupported",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Off-topic request with no diagram meaning goes to the planner, which (authored response) asks what to change instead of editing.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Fly to the moon"
+        }
+      ],
+      "backendResponses": {
+        "Fly to the moon": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [],
+          "question": "I can only edit the diagram. What would you like to change?"
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "question"
+      },
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false,
+      "notes": "The question text is authored; a real planner may answer differently. The offline backend alone returns HTTP 422 \"I couldn't parse that command\" for this text."
+    },
+    {
+      "id": "cmd-unsupported-002",
+      "category": "unsupported",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Non-diagram request that matches the generic \"make <thing>\" pattern. Intended: refuse or ask, never create a block named after the request.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Make me a sandwich"
+        }
+      ],
+      "backendResponses": {
+        "Make me a sandwich": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "me a sandwich"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedActions": [],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "backend"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": true,
+      "knownGapNote": "The neutral-canvas local parser has a catch-all (make|create|add) <text> => ADD_NODE rule, so the scene gains a block labelled \"me a sandwich\"."
+    },
+    {
+      "id": "cmd-unsupported-003",
+      "category": "unsupported",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Negated command on an undecided canvas is refused by the local parser instead of being executed.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Do not delete the frontend"
+        }
+      ],
+      "backendResponses": {
+        "Do not delete the frontend": {
+          "provenance": "recorded_local_parser",
+          "error": {
+            "status": 422,
+            "detail": "I won't apply a negated command. Tell me the edit you want instead."
+          }
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedActions": [],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "backend",
+        "messageContains": "negated command"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-unsupported-004",
+      "category": "unsupported",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Negated command on a confirmed Architecture canvas. The authored planner response is a worst-case naive plan (DELETE_NODE) to test whether any deterministic guard stops it.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Do not delete the frontend"
+        }
+      ],
+      "backendResponses": {
+        "Do not delete the frontend": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "front"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedActions": [],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "backend"
+      },
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": true,
+      "knownGapNote": "The negation guard exists only inside fallback(); on the planner path ambiguous_fallback() swallows its ValueError and the command goes to the model, with no deterministic post-check. The planner response here is an authored worst case, not an observation of real LLM behaviour."
+    },
+    {
+      "id": "cmd-unsupported-005",
+      "category": "unsupported",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Planner returns an action type outside the schema twice; backend validation rejects it (HTTP 502) and the scene is untouched.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Add a very important new component"
+        }
+      ],
+      "backendResponses": {
+        "Add a very important new component": {
+          "provenance": "authored_planner_mock",
+          "error": {
+            "status": 502,
+            "detail": "Planner service request failed."
+          },
+          "plannerContents": [
+            "{\"actions\":[{\"type\":\"EXPLODE\",\"label\":\"x\"}],\"question\":null}",
+            "{\"actions\":[{\"type\":\"EXPLODE\",\"label\":\"x\"}],\"question\":null}"
+          ]
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedActions": [],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "backend",
+        "messageContains": "Planner service request failed"
+      },
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    }
+  ]
+}

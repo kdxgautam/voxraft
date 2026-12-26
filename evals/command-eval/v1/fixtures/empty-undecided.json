@@ -1,0 +1,10 @@
+{
+  "name": "empty-undecided",
+  "description": "Blank canvas with no diagram type chosen (the state of a brand-new project).",
+  "context": {
+    "type": null,
+    "purpose": ""
+  },
+  "nodes": [],
+  "edges": []
+}

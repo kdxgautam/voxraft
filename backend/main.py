@@ -1,18 +1,20 @@
 import asyncio
 import json
+import logging
 import os
 import re
 import subprocess
 from collections.abc import Callable
 from contextlib import asynccontextmanager, nullcontext
 from typing import Any, Literal
+from uuid import UUID
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 from review_agent import ReviewRequest, run_review
 from layout_agent import LayoutRequest, run_layout_critique
@@ -21,17 +23,40 @@ from voice_stream import configured_language, parse_key_terms, router as voice_r
 from canvas_context import canvas_facts
 from scope_context import scopes
 from intent_agent import brainstorming_actions, explicit_relation_action, explicit_role_action, explicit_start, flowchart_actions, hierarchy_actions, mindmap_actions, suggest
-from auth import check_rate_limit, init_db, require_user, router as auth_router
+import livekit_sessions
+from auth import COOKIE, authenticate, check_rate_limit, init_db, require_user, router as auth_router
+
+async def sweep_voice_sessions():
+    while True:
+        try:
+            await livekit_sessions.reap()
+        except Exception:
+            # Retry transient database failures without logging provider details.
+            logging.getLogger("uvicorn.error").warning('{"event":"voice.cleanup_retry"}')
+        await asyncio.sleep(5)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    livekit_sessions.init_sessions()
     previous = getattr(app.state, 'planner_client', None)
     async with httpx.AsyncClient(timeout=25) as client:
         app.state.planner_client = client
+        sweep = None
+        if livekit_sessions.enabled():
+            try:
+                await livekit_sessions.reconcile_startup()
+            except Exception:
+                logging.getLogger("uvicorn.error").warning('{"event":"voice.reconcile_startup_retry"}')
+            sweep = asyncio.create_task(sweep_voice_sessions())
         try:
             yield
         finally:
+            if sweep:
+                sweep.cancel()
+                await asyncio.gather(sweep, return_exceptions=True)
+            await livekit_sessions.close_http_client()
             if previous is None:
                 if hasattr(app.state, 'planner_client'):
                     del app.state.planner_client
@@ -47,9 +72,19 @@ class RequestSizeLimitMiddleware:
         if scope['type'] != 'http' or not scope['path'].startswith('/api/') or scope['method'] in ('GET', 'HEAD', 'OPTIONS'):
             return await self.app(scope, receive, send)
         maximum = 16_000_000 if scope['path'] == '/api/transcribe' else 3_500_000
+        path = scope['path'].rstrip('/')
+        public = path in ('/api/auth/sign-up', '/api/auth/sign-in')
+        if public or path.startswith('/api/voice/'):
+            maximum = 16_384
         length = next((value.decode() for name, value in scope['headers'] if name == b'content-length'), '')
-        if length.isdecimal() and int(length) > maximum:
+        if length.isdecimal() and (len(length) > 10 or int(length) > maximum):
             return await JSONResponse({'detail': 'Request is too large.'}, status_code=413)(scope, receive, send)
+        if not public and path != '/api/health':
+            # Reject missing, forged and revoked sessions before multipart or JSON parsing.
+            # Endpoints authenticate again after upload in case access changed.
+            cookie = Request(scope).cookies.get(COOKIE)
+            if not cookie or not await asyncio.to_thread(authenticate, cookie):
+                return await JSONResponse({'detail': 'Sign in to continue.'}, status_code=401)(scope, receive, send)
         body = bytearray()
         while True:
             message = await receive()
@@ -72,6 +107,7 @@ class RequestSizeLimitMiddleware:
 
 app = FastAPI(title="Voxraft API", lifespan=lifespan)
 app.include_router(voice_router)
+app.include_router(livekit_sessions.router)
 app.include_router(auth_router)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(RequestSizeLimitMiddleware)
@@ -395,7 +431,7 @@ async def generate(request: GenerateRequest, user: dict = Depends(require_user))
 
 
 def clean(value: str) -> str:
-    return re.sub(r"^(?:a|an|the)\s+", "", value.strip(), flags=re.I).strip(" .")
+    return re.sub(r"^(?:a|an|the)[.,]?\s+", "", value.strip(), flags=re.I).strip(" .")
 
 
 def clean_container(value: str) -> str:
@@ -427,17 +463,26 @@ def history_command(text: str) -> list[dict[str, Any]] | None:
     return None
 
 
+def reject_unsafe_edit(text: str) -> None:
+    command = text.strip().lower()
+    if re.search(r"\b(?:do not|don't|dont|never|should not|shouldn't|must not|can't|cannot)\s+(?:(?:want|need)\s+to\s+)?(?:please\s+)?(?:create|add|make|connect|disconnect|link|rename|move|place|put|delete|remove|reverse|label|group|undo|redo|insert|clear|arrange|hatao|wapas)\b", command):
+        raise ValueError("I won't apply a negated command. Tell me the edit you want instead.")
+    if re.search(r"\bmake\s+me\s+(?:a|an|the)\s+", command) or re.search(r"\bmake\s+(?:the|this|my)\s+diagram\s+(?:look\s+)?(?:nicer|better|prettier)\b", command):
+        raise ValueError("That request does not specify a supported diagram edit. Please describe the change you want.")
+
+
 def fallback(text: str) -> list[dict[str, Any]]:
     text = text.strip().rstrip(".!")
     lower = text.lower()
-    if re.search(r"\b(?:do not|don't|dont|never|should not|shouldn't|must not|can't|cannot)\s+(?:(?:want|need)\s+to\s+)?(?:please\s+)?(?:create|add|make|connect|disconnect|link|rename|move|place|put|delete|remove|reverse|label|group|undo|redo|insert|clear|arrange|hatao|wapas)\b", lower):
-        raise ValueError("I won't apply a negated command. Tell me the edit you want instead.")
+    reject_unsafe_edit(text)
     operations = re.findall(r"\b(?:create|add|make|connect|disconnect|link|rename|move|place|put|delete|remove|reverse|label|group|undo|redo|insert|clear|arrange)\b", lower)
     if len(operations) > 1:
         raise ValueError("This command needs the AI planner. Please try again when it is available, or give one edit at a time.")
     if is_clear_command(text): return [{"type": "CLEAR"}]
     if is_arrange_command(text): return [{"type": "ARRANGE"}]
     m = re.fullmatch(r"(?:disconnect|unlink)\s+(.+?)\s+from\s+(.+)", text, re.I)
+    if m: return [{"type": "DELETE_EDGE", "source": clean(m[1]), "target": clean(m[2])}]
+    m = re.fullmatch(r"(?:delete|remove)\s+(?:(?:the|an?)\s+)?(?:arrow|connection|edge)\s+between\s+(.+?)\s+and\s+(.+)", text, re.I)
     if m: return [{"type": "DELETE_EDGE", "source": clean(m[1]), "target": clean(m[2])}]
     m = re.fullmatch(r"reverse\s+((?:this|that|last)\s+(?:arrow|connection|edge))", text, re.I)
     if m: return [{"type": "REVERSE_EDGE", "edge": m[1]}]
@@ -497,7 +542,7 @@ def fallback(text: str) -> list[dict[str, Any]]:
     if m: return [{"type": "ADD_EDGE", "source": clean(m[1]), "target": clean(m[2])}]
     m = re.search(r"(.+?)\s+ko\s+(red|blue|green|orange|purple|pink|yellow)\s+karo$", text, re.I)
     if m: return [{"type": "UPDATE_NODE", "target": clean(m[1]), "color": m[2].lower()}]
-    m = re.search(r"(?:create|add|make|banao)\s+(.+)$", text, re.I)
+    m = re.search(r"(?:create|add|banao)\s+(.+)$", text, re.I)
     if m:
         parts = re.split(r",\s*(?:and\s+)?|\s+and\s+", m[1], flags=re.I)
         return [{"type": "ADD_NODE", "label": clean(p)} for p in parts if clean(p)]
@@ -686,6 +731,10 @@ def quick_canvas_actions(request: PlanRequest) -> list[dict[str, Any]] | None:
 
 
 async def llm_plan_detail(request: PlanRequest, before_model: Callable[[], None] | None = None) -> tuple[list[dict[str, Any]], str, str | None]:
+    try:
+        reject_unsafe_edit(request.text)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     if not request.pending_command and not request.revision_of:
         history = history_command(request.text)
         if history is not None:
@@ -805,6 +854,10 @@ async def plan(request: PlanRequest, user: dict = Depends(require_user)):
     if account:
         check_rate_limit(f'plan:{account["id"]}', 600, 3600)
         check_rate_limit('plan:global', 3000, 3600)
+    try:
+        reject_unsafe_edit(request.text)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     # Follow-up text belongs to the pending edit, even when it resembles a new command.
     if request.pending_command or request.revision_of:
         return await planned_command(request, account)
@@ -978,6 +1031,44 @@ async def transcribe(audio: UploadFile = File(...), key_terms: str | None = Form
     except (subprocess.CalledProcessError, FileNotFoundError, ValueError) as exc: raise HTTPException(422, f"Could not decode audio: {exc}") from exc
     except httpx.TimeoutException as exc: raise HTTPException(504, "Gnani timed out.") from exc
     except (httpx.HTTPError, json.JSONDecodeError) as exc: raise HTTPException(502, "Speech service request failed.") from exc
+
+
+class ShadowTurn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    sessionId: UUID
+    projectId: str = Field(min_length=1, max_length=128)
+    turnId: UUID
+    text: str = Field(min_length=1, max_length=1000)
+    sequence: int = Field(ge=0)
+
+
+@app.post('/api/voice/shadow')
+def shadow_turn(body: ShadowTurn, user: dict = Depends(require_user)):
+    """Classify a completed transcript without calling a provider or touching a scene."""
+    row = livekit_sessions._authorized(str(body.sessionId), user['id'])
+    if row['project_id'] != body.projectId or row['status'] != 'active':
+        raise HTTPException(404, 'Active voice session not found.')
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(422, 'Transcript is empty.')
+    incomplete = bool(re.fullmatch(r'(?i)(?:please\s+)?(?:add|create|make|connect|link|move|put|place|delete|remove|rename)\s*(?:the|a|an|this|that|my)?\s*', text))
+    if incomplete:
+        route, reason = 'clarification', 'missing_target'
+    else:
+        try:
+            actions = fallback(text)
+        except ValueError as exc:
+            if 'negated command' in str(exc):
+                route, reason = 'rejected', 'negated_command'
+            elif re.search(r'(?i)\b(?:add|create|make|connect|link|move|put|place|delete|remove|rename|undo|redo|clear|arrange|group|set|change|update)\b', text):
+                route, reason = 'planner_candidate', 'deterministic_parser_unavailable'
+            else:
+                route, reason = 'rejected', 'no_command_pattern'
+        else:
+            route, reason = ('deterministic_candidate', 'parser_match') if actions and valid_actions(actions) else ('planner_candidate', 'unvalidated_parser_match')
+    return {'route': route, 'potentialCommand': route != 'rejected',
+            'eligibleForDeterministicParser': route == 'deterministic_candidate',
+            'requiresPlanner': route == 'planner_candidate', 'reason': reason}
 
 
 # Mount after API routes so the deployed frontend and voice relay share one origin.

@@ -1,0 +1,68 @@
+{
+  "name": "arch-duplicate-services",
+  "description": "Architecture canvas with two blocks labelled 'Authentication Services' (one connected, one isolated), two databases, Redis and Frontend. Adapted from src/targetResolver.test.ts diagram().",
+  "context": {
+    "type": "architecture",
+    "purpose": ""
+  },
+  "nodes": [
+    {
+      "id": "front",
+      "label": "Frontend",
+      "x": 80,
+      "y": 100
+    },
+    {
+      "id": "auth_connected",
+      "label": "Authentication Services",
+      "x": 390,
+      "y": 100
+    },
+    {
+      "id": "auth_isolated",
+      "label": "Authentication Services",
+      "x": 390,
+      "y": 260
+    },
+    {
+      "id": "redis",
+      "label": "Redis",
+      "x": 700,
+      "y": 100
+    },
+    {
+      "id": "db_main",
+      "label": "Main database",
+      "x": 1010,
+      "y": 100
+    },
+    {
+      "id": "db_backup",
+      "label": "Backup database",
+      "x": 1010,
+      "y": 260
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "front",
+      "target": "auth_connected"
+    },
+    {
+      "id": "e2",
+      "source": "auth_connected",
+      "target": "redis"
+    },
+    {
+      "id": "e3",
+      "source": "redis",
+      "target": "db_main"
+    },
+    {
+      "id": "e4",
+      "source": "front",
+      "target": "db_main"
+    }
+  ]
+}

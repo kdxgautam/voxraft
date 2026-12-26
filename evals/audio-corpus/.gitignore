@@ -1,0 +1,10 @@
+# Raw audio is not committed by default. Store consented recordings in private storage and record path + sha256 in manifest.json.
+audio/
+local-recordings.json
+audio-preparation.json
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.webm
+!.gitignore

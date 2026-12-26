@@ -113,3 +113,22 @@ def test_silence_and_bad_frames_are_ignored():
     asyncio.run(relay.read_browser(Socket(),frames,stopped))
     assert stopped.is_set()
     assert frames.qsize()==1
+
+
+def test_provider_frame_count_includes_silent_padding():
+    class Stream:
+        def __init__(self): self.frames=[]
+        async def send_audio(self, frame): self.frames.append(frame)
+    async def scenario():
+        stream=Stream();frames=asyncio.Queue();metrics={'sentFrames':0}
+        frames.put_nowait(b'\1'*1024)
+        frames.put_nowait(b'\0'*1024)
+        task=asyncio.create_task(relay.send_audio(stream,frames,metrics))
+        while metrics['sentFrames']<2:
+            await asyncio.sleep(0)
+        task.cancel()
+        await asyncio.gather(task,return_exceptions=True)
+        return stream,metrics
+    stream,metrics=asyncio.run(scenario())
+    assert metrics['sentFrames']==2
+    assert stream.frames[1]==b'\0'*1024

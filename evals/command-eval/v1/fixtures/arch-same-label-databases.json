@@ -1,0 +1,35 @@
+{
+  "name": "arch-same-label-databases",
+  "description": "Architecture canvas with two blocks both labelled exactly 'Database' (db1 connected to API, db2 isolated).",
+  "context": {
+    "type": "architecture",
+    "purpose": ""
+  },
+  "nodes": [
+    {
+      "id": "api",
+      "label": "API",
+      "x": 80,
+      "y": 100
+    },
+    {
+      "id": "db1",
+      "label": "Database",
+      "x": 390,
+      "y": 100
+    },
+    {
+      "id": "db2",
+      "label": "Database",
+      "x": 700,
+      "y": 100
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "api",
+      "target": "db1"
+    }
+  ]
+}

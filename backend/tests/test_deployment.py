@@ -7,7 +7,7 @@ import sys
 def test_frontend_and_api_share_the_production_server(tmp_path):
     (tmp_path / 'index.html').write_text('<html>BolCanvas deployment</html>')
     (tmp_path / 'pcm-worklet.js').write_text('// audio worklet')
-    environment = {**os.environ, 'STATIC_DIR': str(tmp_path), 'AUTH_SECRET_KEY': 'test-secret-' * 8,
+    environment = {**os.environ, 'STATIC_DIR': str(tmp_path), 'VOXRAFT_ENV': 'development', 'AUTH_SECRET_KEY': 'test-secret-' * 8,
                    'BOLCANVAS_DB_PATH': str(tmp_path / 'accounts.sqlite3'),
                    'VOICE_ALLOWED_ORIGINS': 'https://testserver'}
     for key in ('OPENAI_API_KEY', 'AGENTROUTER_API_KEY', 'AgentRouter_API_KEY', 'LLM_BASE_URL', 'LLM_MODEL', 'GNANI_API_KEY'):

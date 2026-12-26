@@ -1,0 +1,279 @@
+{
+  "datasetName": "voxraft-command-eval",
+  "datasetVersion": "1.0.0",
+  "schemaVersion": "1",
+  "created": "2026-12-17",
+  "frozen": true,
+  "frozenNote": "Frozen at creation. Held-out cases must never be used to tune parsers or prompts. Any change to a case, fixture or the schema requires a new dataset version and a regenerated manifest.",
+  "splitRule": {
+    "salt": "voxraft-command-eval-v1:",
+    "description": "Per category, k = max(1, (3n+5)//10) cases (k >= 2 when n >= 5) with the smallest sha256(salt + id) are held out; the rest are dev."
+  },
+  "files": {
+    "schema.json": {
+      "sha256": "e157ba51d034f1f7d1be54685c95eb17bff2248fd9b4e21de221e97b07c6315d",
+      "bytes": 6830
+    },
+    "cases/creation.json": {
+      "sha256": "b9ef68a32ab6882dce04f32b29699b34743dafef9715d92d40a52a51480c1153",
+      "bytes": 26341,
+      "cases": 13
+    },
+    "cases/dialogue.json": {
+      "sha256": "411bc1e355ff191847d82115293f0daea1e936221aa9c468d3dc4848ad5d3242",
+      "bytes": 28943,
+      "cases": 22
+    },
+    "cases/editing.json": {
+      "sha256": "77aaaa000bf116672f691ef6e29f9df7f0418c366cc3835abbbdb856b20148d4",
+      "bytes": 34306,
+      "cases": 21
+    },
+    "cases/references.json": {
+      "sha256": "2cd93f8764a7c8eaf4dcf1f8301a81825ee969881fc2e7026abfc3329da1fe49",
+      "bytes": 29747,
+      "cases": 17
+    },
+    "cases/speech.json": {
+      "sha256": "0c6e2d2f0b6904570eda659c40a6e6439e304e0a6567e2f5dcb65063bab849a4",
+      "bytes": 18593,
+      "cases": 12
+    },
+    "cases/structure.json": {
+      "sha256": "5b230d71f1d59427738eec12e503398e528b1dc8393175cfd0cd7772d106b04d",
+      "bytes": 18285,
+      "cases": 11
+    },
+    "fixtures/arch-basic-undecided.json": {
+      "sha256": "08b3d9d114abb91764978424a56b4a7d4e5996fa8e78964afd66d66b78639d2d",
+      "bytes": 761
+    },
+    "fixtures/arch-basic.json": {
+      "sha256": "543254b587270de4fedc24ba41adf4e510e7c51fb2342fe4f265711932db1d65",
+      "bytes": 868
+    },
+    "fixtures/arch-containers.json": {
+      "sha256": "1b433908927fa8395934a0db328222e53cb01419b4aa30360751f5b969ee7f67",
+      "bytes": 1157
+    },
+    "fixtures/arch-duplicate-services.json": {
+      "sha256": "80e6cc5624066e3916b4da4962933e884d385cc8f880b6293a10a2b0d21cf955",
+      "bytes": 1305
+    },
+    "fixtures/arch-flat-containers.json": {
+      "sha256": "0b9208dada3e2ed09b4c040560fab1ac8acc735a0cc765d28e70b30b332db165",
+      "bytes": 823
+    },
+    "fixtures/arch-same-label-databases.json": {
+      "sha256": "8aa30887bc5bc83856f9f3c27723559a941155970f97252cc2e7824c755c8e5e",
+      "bytes": 609
+    },
+    "fixtures/arch-two-databases.json": {
+      "sha256": "2ed2fa0fb181dade79d9b8aac73a8698bb4bf26c2c69b714b3edadc057a2cf99",
+      "bytes": 657
+    },
+    "fixtures/empty-architecture.json": {
+      "sha256": "4ed05125714c38bbcf32470ec8c06244758c40b0da4887d2854b1bc77234e15f",
+      "bytes": 213
+    },
+    "fixtures/empty-undecided.json": {
+      "sha256": "8134de1a3f0a69f5f89440bbb11e7120438a46cca0839c8fe0b9dff464254d33",
+      "bytes": 215
+    },
+    "fixtures/flowchart-empty.json": {
+      "sha256": "3f9679be850764aec613c7cb321bb2fdff5863eda825cf98c0480a3f3684ba04",
+      "bytes": 184
+    },
+    "fixtures/mindmap-basic.json": {
+      "sha256": "8243db54d119376aef0d45e6fea6bca213a314d7f6eb18479963d5edd4427dbe",
+      "bytes": 555
+    }
+  },
+  "counts": {
+    "total": 96,
+    "bySplit": {
+      "dev": 65,
+      "heldout": 31
+    },
+    "byCategory": {
+      "ambiguous_reference": {
+        "dev": 3,
+        "heldout": 2
+      },
+      "compound": {
+        "dev": 3,
+        "heldout": 2
+      },
+      "concurrent_edit": {
+        "dev": 3,
+        "heldout": 1
+      },
+      "connection": {
+        "dev": 6,
+        "heldout": 3
+      },
+      "correction": {
+        "dev": 3,
+        "heldout": 2
+      },
+      "creation_multi": {
+        "dev": 6,
+        "heldout": 2
+      },
+      "creation_simple": {
+        "dev": 3,
+        "heldout": 2
+      },
+      "duplicate_delivery": {
+        "dev": 3,
+        "heldout": 1
+      },
+      "duplicate_labels": {
+        "dev": 3,
+        "heldout": 1
+      },
+      "fragment": {
+        "dev": 3,
+        "heldout": 1
+      },
+      "nested_containers": {
+        "dev": 4,
+        "heldout": 2
+      },
+      "rename_style": {
+        "dev": 4,
+        "heldout": 2
+      },
+      "review_design": {
+        "dev": 4,
+        "heldout": 2
+      },
+      "selection_reference": {
+        "dev": 6,
+        "heldout": 2
+      },
+      "spatial": {
+        "dev": 4,
+        "heldout": 2
+      },
+      "undo_redo": {
+        "dev": 4,
+        "heldout": 2
+      },
+      "unsupported": {
+        "dev": 3,
+        "heldout": 2
+      }
+    },
+    "byDifficulty": {
+      "easy": 26,
+      "hard": 25,
+      "medium": 45
+    },
+    "offlineExecutable": 93,
+    "requiresExternalProvider": 36,
+    "knownGap": 7
+  },
+  "splitAssignment": {
+    "dev": [
+      "cmd-ambiguous_reference-002",
+      "cmd-ambiguous_reference-004",
+      "cmd-ambiguous_reference-005",
+      "cmd-compound-001",
+      "cmd-compound-003",
+      "cmd-compound-005",
+      "cmd-concurrent_edit-001",
+      "cmd-concurrent_edit-002",
+      "cmd-concurrent_edit-004",
+      "cmd-connection-001",
+      "cmd-connection-002",
+      "cmd-connection-004",
+      "cmd-connection-006",
+      "cmd-connection-007",
+      "cmd-connection-008",
+      "cmd-correction-001",
+      "cmd-correction-002",
+      "cmd-correction-004",
+      "cmd-creation_multi-002",
+      "cmd-creation_multi-003",
+      "cmd-creation_multi-005",
+      "cmd-creation_multi-006",
+      "cmd-creation_multi-007",
+      "cmd-creation_multi-008",
+      "cmd-creation_simple-001",
+      "cmd-creation_simple-004",
+      "cmd-creation_simple-005",
+      "cmd-duplicate_delivery-001",
+      "cmd-duplicate_delivery-003",
+      "cmd-duplicate_delivery-004",
+      "cmd-duplicate_labels-001",
+      "cmd-duplicate_labels-003",
+      "cmd-duplicate_labels-004",
+      "cmd-fragment-001",
+      "cmd-fragment-002",
+      "cmd-fragment-004",
+      "cmd-nested_containers-001",
+      "cmd-nested_containers-003",
+      "cmd-nested_containers-004",
+      "cmd-nested_containers-006",
+      "cmd-rename_style-001",
+      "cmd-rename_style-003",
+      "cmd-rename_style-004",
+      "cmd-rename_style-006",
+      "cmd-review_design-001",
+      "cmd-review_design-002",
+      "cmd-review_design-004",
+      "cmd-review_design-006",
+      "cmd-selection_reference-001",
+      "cmd-selection_reference-002",
+      "cmd-selection_reference-004",
+      "cmd-selection_reference-005",
+      "cmd-selection_reference-006",
+      "cmd-selection_reference-007",
+      "cmd-spatial-001",
+      "cmd-spatial-002",
+      "cmd-spatial-003",
+      "cmd-spatial-005",
+      "cmd-undo_redo-002",
+      "cmd-undo_redo-003",
+      "cmd-undo_redo-004",
+      "cmd-undo_redo-005",
+      "cmd-unsupported-002",
+      "cmd-unsupported-003",
+      "cmd-unsupported-004"
+    ],
+    "heldout": [
+      "cmd-ambiguous_reference-001",
+      "cmd-ambiguous_reference-003",
+      "cmd-compound-002",
+      "cmd-compound-004",
+      "cmd-concurrent_edit-003",
+      "cmd-connection-003",
+      "cmd-connection-005",
+      "cmd-connection-009",
+      "cmd-correction-003",
+      "cmd-correction-005",
+      "cmd-creation_multi-001",
+      "cmd-creation_multi-004",
+      "cmd-creation_simple-002",
+      "cmd-creation_simple-003",
+      "cmd-duplicate_delivery-002",
+      "cmd-duplicate_labels-002",
+      "cmd-fragment-003",
+      "cmd-nested_containers-002",
+      "cmd-nested_containers-005",
+      "cmd-rename_style-002",
+      "cmd-rename_style-005",
+      "cmd-review_design-003",
+      "cmd-review_design-005",
+      "cmd-selection_reference-003",
+      "cmd-selection_reference-008",
+      "cmd-spatial-004",
+      "cmd-spatial-006",
+      "cmd-undo_redo-001",
+      "cmd-undo_redo-006",
+      "cmd-unsupported-001",
+      "cmd-unsupported-005"
+    ]
+  }
+}

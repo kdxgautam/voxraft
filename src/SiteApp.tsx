@@ -11,7 +11,7 @@ import {clearAccountStorage} from './accountStorage';
 const Editor=lazy(()=>import('./App'));
 const SharedDiagram=lazy(()=>import('./SharedDiagram'));
 type User={id:string;email:string};
-type Project={scene:Scene;logs:Log[];latest:string;files?:ProjectFiles};
+type Project={scene:Scene;sceneRevision?:number;logs:Log[];latest:string;files?:ProjectFiles};
 const pendingKey=(accountId:string,projectId:string)=>`bolcanvas.pending.${accountId}.${projectId}`;
 const storageId=(accountId:string,projectId:string)=>`${accountId}.${projectId}`;
 const hasCanvasContent=(scene:Scene)=>Boolean(scene.nodes.length||scene.edges.length||scene.extras?.length||scene.groups?.length||scene.containers?.length);
@@ -85,7 +85,7 @@ export default function SiteApp(){
   const afterAuth=async(nextUser:User)=>{setUser(nextUser);navigate('/dashboard');};
   const createDiagram=async(value:Project={scene:emptyScene(),logs:[],latest:''},name='Untitled diagram')=>{
     await saveQueue.current;
-    const created=await request<{id:string;name:string}>('/api/projects','POST',{name,project:JSON.parse(writeProject(value.scene,value.logs,value.latest,value.files))});
+    const created=await request<{id:string;name:string}>('/api/projects','POST',{name,project:JSON.parse(writeProject(value.scene,value.logs,value.latest,value.files,value.sceneRevision??0))});
     navigate(`/app/${created.id}`);
   };
   const downloadDiagram=async(id:string,name:string)=>{

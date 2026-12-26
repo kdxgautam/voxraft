@@ -1,0 +1,745 @@
+{
+  "schemaVersion": "1",
+  "group": "speech",
+  "cases": [
+    {
+      "id": "cmd-fragment-001",
+      "category": "fragment",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Voice: a paused fragment (\"Move the\") is held, joined with the next segment, and planned as one command.",
+      "source": "src/voiceSession.test.ts#joins a paused incomplete voice fragment before planning",
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Move the",
+          "segmentId": "part-1"
+        },
+        {
+          "waitMs": 500
+        },
+        {
+          "say": "API Gateway above the database",
+          "segmentId": "part-2"
+        }
+      ],
+      "backendResponses": {
+        "Move the API Gateway above the database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "API Gateway",
+              "direction": "above",
+              "relativeTo": "database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "API Gateway",
+          "direction": "above",
+          "relativeTo": "database"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "API Gateway",
+          "direction": "above",
+          "relativeTo": "PostgreSQL Database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "API Gateway",
+          "rel": "above",
+          "b": "PostgreSQL Database"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [
+          "Move the API Gateway above the database"
+        ],
+        "errorsContain": []
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-fragment-002",
+      "category": "fragment",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Voice: a fragment with no continuation within four seconds is dropped with a \"please repeat\" message and never reaches the planner.",
+      "source": "src/voiceSession.test.ts#asks for a repeat when an incomplete voice fragment has no continuation",
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Move the",
+          "segmentId": "part-1"
+        },
+        {
+          "waitMs": 4000
+        }
+      ],
+      "expectedExecutionPath": "fragment_wait",
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [],
+        "errorsContain": [
+          "repeat the full instruction"
+        ]
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-fragment-003",
+      "category": "fragment",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Voice: a trailing preposition (\"Connect Frontend to\") marks the segment incomplete; the continuation completes the command.",
+      "source": null,
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Connect Frontend to",
+          "segmentId": "a"
+        },
+        {
+          "waitMs": 800
+        },
+        {
+          "say": "Auth Service",
+          "segmentId": "b"
+        }
+      ],
+      "backendResponses": {
+        "Connect Frontend to Auth Service": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_EDGE",
+              "source": "front",
+              "target": "auth"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "Frontend",
+          "target": "Auth Service"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasEdge",
+          "from": "Frontend",
+          "to": "Auth Service"
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [
+          "Connect Frontend to Auth Service"
+        ],
+        "errorsContain": []
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-fragment-004",
+      "category": "fragment",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Voice: a fragment followed by a fresh command (\"Delete Frontend\") is not glued together; the user is told only the fragment was heard and the new command runs on its own.",
+      "source": null,
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "steps": [
+        {
+          "say": "Move the",
+          "segmentId": "a"
+        },
+        {
+          "waitMs": 600
+        },
+        {
+          "say": "Delete Frontend",
+          "segmentId": "b"
+        }
+      ],
+      "backendResponses": {
+        "Delete Frontend": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "Frontend"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "Frontend"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noNode",
+          "label": "Frontend"
+        },
+        {
+          "op": "nodeCount",
+          "value": 3
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [
+          "Delete Frontend"
+        ],
+        "errorsContain": [
+          "I heard only"
+        ]
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-duplicate_delivery-001",
+      "category": "duplicate_delivery",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Voice: the same segment id delivered twice is applied once.",
+      "source": "src/voiceSession.test.ts#applies three completed segments, ignores silence/duplicates, and releases microphone on stop",
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Add Redis",
+          "segmentId": "s1"
+        },
+        {
+          "say": "Add Redis",
+          "segmentId": "s1"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "dedup_dropped",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 1
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [
+          "Add Redis"
+        ],
+        "errorsContain": []
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-duplicate_delivery-002",
+      "category": "duplicate_delivery",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Voice: identical text re-delivered without a segment id within the 2 s window is dropped.",
+      "source": null,
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Add Redis"
+        },
+        {
+          "waitMs": 300
+        },
+        {
+          "say": "Add Redis"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "dedup_dropped",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 1
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [
+          "Add Redis"
+        ],
+        "errorsContain": []
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-duplicate_delivery-003",
+      "category": "duplicate_delivery",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Voice: the same text without segment ids after the 2 s window is a new command and is applied again.",
+      "source": null,
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Add Redis"
+        },
+        {
+          "waitMs": 2500
+        },
+        {
+          "say": "Add Redis"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 2
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [
+          "Add Redis",
+          "Add Redis"
+        ],
+        "errorsContain": []
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false,
+      "notes": "Whether two Redis blocks is the desired result of a deliberate repeat is a product choice; the case pins the dedup window boundary."
+    },
+    {
+      "id": "cmd-duplicate_delivery-004",
+      "category": "duplicate_delivery",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Voice: an empty or whitespace-only segment is ignored.",
+      "source": null,
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "   ",
+          "segmentId": "blank"
+        }
+      ],
+      "expectedExecutionPath": "dedup_dropped",
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 0
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [],
+        "errorsContain": []
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-concurrent_edit-001",
+      "category": "concurrent_edit",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "The user drags a block while the planner is thinking. The result is discarded as stale and the manual move is kept.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Rename Frontend to Web App",
+          "manualEditDuringPlanning": {
+            "kind": "move",
+            "node": "gate",
+            "x": 900,
+            "y": 500
+          }
+        }
+      ],
+      "backendResponses": {
+        "Rename Frontend to Web App": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "front",
+              "label": "Web App"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "proposal_stale",
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Frontend"
+        },
+        {
+          "op": "noNode",
+          "label": "Web App"
+        },
+        {
+          "op": "position",
+          "node": "API Gateway",
+          "x": 900,
+          "y": 500
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "canvas changed while I was planning"
+      },
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false,
+      "notes": "The version guard (sceneRef.current !== current) is inline in App.tsx applyCommand and is not exported; the harness models it. The scene-engine facts (manual move kept, plan not applied) come from real code."
+    },
+    {
+      "id": "cmd-concurrent_edit-002",
+      "category": "concurrent_edit",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Control for the stale case: with no concurrent change the same planner response is applied.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Rename Frontend to Web App"
+        }
+      ],
+      "backendResponses": {
+        "Rename Frontend to Web App": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "front",
+              "label": "Web App"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "label": "Web App"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasNode",
+          "label": "Web App"
+        },
+        {
+          "op": "noNode",
+          "label": "Frontend"
+        },
+        {
+          "op": "position",
+          "node": "API Gateway",
+          "x": 390,
+          "y": 100
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-concurrent_edit-003",
+      "category": "concurrent_edit",
+      "difficulty": "hard",
+      "split": "heldout",
+      "description": "A design proposal computed for an earlier canvas version cannot be applied after a manual move (\"apply design\" reports it is stale).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "proposal": "design"
+        },
+        {
+          "manualEdit": {
+            "kind": "move",
+            "node": "gate",
+            "x": 900,
+            "y": 500
+          }
+        },
+        {
+          "say": "apply design"
+        }
+      ],
+      "expectedExecutionPath": "proposal_stale",
+      "expectedSceneInvariants": [
+        {
+          "op": "position",
+          "node": "API Gateway",
+          "x": 900,
+          "y": 500
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "No design proposal is waiting"
+      },
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false,
+      "notes": "Proposal bookkeeping (proposal.scene === current scene) is inline in App.tsx and modelled by the harness. The proposal content is not evaluated."
+    },
+    {
+      "id": "cmd-concurrent_edit-004",
+      "category": "concurrent_edit",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Voice: a manual move between two spoken commands is preserved and both commands apply.",
+      "source": null,
+      "channel": "voice",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Add Redis",
+          "segmentId": "c1"
+        },
+        {
+          "manualEdit": {
+            "kind": "move",
+            "node": "gate",
+            "x": 900,
+            "y": 500
+          }
+        },
+        {
+          "say": "Add Kafka",
+          "segmentId": "c2"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            }
+          ]
+        },
+        "Add Kafka": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Kafka"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Kafka"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 6
+        },
+        {
+          "op": "position",
+          "node": "API Gateway",
+          "x": 900,
+          "y": 500
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "expectedVoice": {
+        "appliedTexts": [
+          "Add Redis",
+          "Add Kafka"
+        ],
+        "errorsContain": []
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    }
+  ]
+}

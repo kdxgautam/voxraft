@@ -12,7 +12,7 @@ const extraSchema=z.object({id:z.string().min(1),type:z.string().min(1)}).catcha
 const snapshotSchema=z.object({nodes:z.array(nodeSchema).max(500),edges:z.array(edgeSchema).max(1000),recentIds:z.array(z.string()).max(5),context:contextSchema,recentEdgeId:z.string().nullable().optional(),groups:z.array(z.object({name:z.string().min(1),nodeIds:z.array(z.string()).max(500)})).max(100).optional(),containers:z.array(z.object({id:z.string().min(1),name:z.string().min(1),nodeIds:z.array(z.string()).max(500),parentId:z.string().optional(),collapsed:z.boolean().optional(),implicit:z.boolean().optional(),color:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),intentType:z.enum(['architecture','mindmap','hierarchy','brainstorming','flowchart']).optional(),rootId:z.string().optional()})).max(100).optional(),extras:z.array(extraSchema).max(1000).optional()});
 const fileSchema=z.object({id:z.string().min(1),mimeType:z.string().min(1),dataURL:z.string().startsWith('data:').max(2_000_000),created:z.number().finite(),lastRetrieved:z.number().finite().optional(),version:z.number().finite().optional()});
 const sceneSchema=snapshotSchema.extend({past:z.array(snapshotSchema).max(50),future:z.array(snapshotSchema).max(50)});
-const projectSchema=z.object({format:z.literal('bolcanvas-project'),version:z.union([z.literal(1),z.literal(2)]),scene:sceneSchema,logs:z.array(logSchema).max(100),latest:z.string(),files:z.record(fileSchema).optional()});
+const projectSchema=z.object({format:z.literal('bolcanvas-project'),version:z.union([z.literal(1),z.literal(2)]),scene:sceneSchema,sceneRevision:z.number().int().nonnegative().safe().optional(),logs:z.array(logSchema).max(100),latest:z.string(),files:z.record(fileSchema).optional()});
 export type ProjectFiles=Record<string,z.infer<typeof fileSchema>>;
 
 function checkSnapshot(snapshot:Snapshot){
@@ -39,7 +39,7 @@ function checkSnapshot(snapshot:Snapshot){
   if(snapshot.context.rootId&&intentScope(snapshot,snapshot.context.rootId))throw new Error('Project has an invalid canvas root.');
   for(const edge of snapshot.edges.filter(item=>item.relation==='branch'))if(effectiveDiagramType(snapshot,edge.sourceId)!=='mindmap'||effectiveDiagramType(snapshot,edge.targetId)!=='mindmap'||intentScope(snapshot,edge.sourceId)?.id!==intentScope(snapshot,edge.targetId)?.id||!(intentScope(snapshot,edge.sourceId)?.rootId||snapshot.context.rootId))throw new Error('Project has invalid mind-map branches.');
 }
-export function readProject(json:string):{scene:Scene;logs:Log[];latest:string;files:ProjectFiles}{
+export function readProject(json:string):{scene:Scene;sceneRevision:number;logs:Log[];latest:string;files:ProjectFiles}{
   const raw=JSON.parse(json);
   // shortcut: legacy auto names can match a user-named container; remove this migration once old projects are upgraded.
   const generatedNames:Record<string,RegExp>={architecture:/^(?:System architecture \d+|Architecture section(?: \d+)?)$/,flowchart:/^Flowchart (?:\d+|section(?: \d+)?)$/,mindmap:/^(?:Mind map \d+|Mindmap section(?: \d+)?)$/,hierarchy:/^(?:Org chart \d+|Hierarchy section(?: \d+)?)$/,brainstorming:/^(?:Ideas \d+|Brainstorming section(?: \d+)?)$/};
@@ -58,13 +58,13 @@ export function readProject(json:string):{scene:Scene;logs:Log[];latest:string;f
     }
   const project=projectSchema.parse(raw);
   [project.scene,...project.scene.past,...project.scene.future].forEach(checkSnapshot);
-  return {scene:project.scene,logs:project.logs,latest:project.latest,files:project.files||{}};
+  return {scene:project.scene,sceneRevision:project.sceneRevision??0,logs:project.logs,latest:project.latest,files:project.files||{}};
 }
 export function readSavedScene(value:string):Scene{
   return readProject(JSON.stringify({format:'bolcanvas-project',version:2,scene:JSON.parse(value),logs:[],latest:''})).scene;
 }
-export function writeProject(scene:Scene,logs:Log[],latest:string,files:ProjectFiles={}):string{
-  return JSON.stringify({format:'bolcanvas-project',version:2,scene,logs,latest,files},null,2);
+export function writeProject(scene:Scene,logs:Log[],latest:string,files:ProjectFiles={},sceneRevision=0):string{
+  return JSON.stringify({format:'bolcanvas-project',version:2,scene,sceneRevision,logs,latest,files},null,2);
 }
 export function readSavedLogs(value:string|null):Log[]{
   try{return logSchema.array().parse(JSON.parse(value||'[]'));}catch{return [];}

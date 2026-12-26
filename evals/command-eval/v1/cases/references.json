@@ -1,0 +1,1179 @@
+{
+  "schemaVersion": "1",
+  "group": "references",
+  "cases": [
+    {
+      "id": "cmd-selection_reference-001",
+      "category": "selection_reference",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "\"this\" binds to the single selected block.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "selection": {
+        "nodes": [
+          "gate"
+        ]
+      },
+      "steps": [
+        {
+          "say": "Make this blue"
+        }
+      ],
+      "backendResponses": {
+        "Make this blue": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "this",
+              "color": "blue"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "this",
+          "color": "blue"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "API Gateway",
+          "color": "blue"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "API Gateway",
+          "prop": "color",
+          "value": "blue"
+        },
+        {
+          "op": "nodeProp",
+          "node": "Frontend",
+          "prop": "color",
+          "value": "#6366f1"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-selection_reference-002",
+      "category": "selection_reference",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "\"this\" with nothing selected must ask the user and change nothing.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "selection": {
+        "nodes": []
+      },
+      "steps": [
+        {
+          "say": "Make this blue"
+        }
+      ],
+      "backendResponses": {
+        "Make this blue": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "this",
+              "color": "blue"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "this",
+          "color": "blue"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "node",
+        "candidateLabels": [],
+        "questionContains": "Select a node"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-selection_reference-003",
+      "category": "selection_reference",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "\"these\" applies the colour to every selected block and to no others.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "selection": {
+        "nodes": [
+          "front",
+          "gate"
+        ]
+      },
+      "steps": [
+        {
+          "say": "Make these green"
+        }
+      ],
+      "backendResponses": {
+        "Make these green": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "these",
+              "color": "green"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "these",
+          "color": "green"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Frontend",
+          "color": "green"
+        },
+        {
+          "type": "UPDATE_NODE",
+          "target": "API Gateway",
+          "color": "green"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "Frontend",
+          "prop": "color",
+          "value": "green"
+        },
+        {
+          "op": "nodeProp",
+          "node": "API Gateway",
+          "prop": "color",
+          "value": "green"
+        },
+        {
+          "op": "nodeProp",
+          "node": "Auth Service",
+          "prop": "color",
+          "value": "#6366f1"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-selection_reference-004",
+      "category": "selection_reference",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "\"these\" with a relative target moves the selected blocks as a unit below the reference block.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "selection": {
+        "nodes": [
+          "front",
+          "auth"
+        ]
+      },
+      "steps": [
+        {
+          "say": "Move these below the API Gateway"
+        }
+      ],
+      "backendResponses": {
+        "Move these below the API Gateway": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "MOVE_NODE",
+              "target": "these",
+              "direction": "below",
+              "relativeTo": "gate"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "MOVE_NODE",
+          "target": "these",
+          "direction": "below",
+          "relativeTo": "API Gateway"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "relative",
+          "a": "Frontend",
+          "rel": "below",
+          "b": "API Gateway"
+        },
+        {
+          "op": "relative",
+          "a": "Auth Service",
+          "rel": "below",
+          "b": "API Gateway"
+        },
+        {
+          "op": "positionUnchanged",
+          "node": "API Gateway"
+        },
+        {
+          "op": "noOverlap"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-selection_reference-005",
+      "category": "selection_reference",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Delete the selected block.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "selection": {
+        "nodes": [
+          "db"
+        ]
+      },
+      "steps": [
+        {
+          "say": "Delete this"
+        }
+      ],
+      "backendResponses": {
+        "Delete this": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "this"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "this"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "PostgreSQL Database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "noNode",
+          "label": "PostgreSQL Database"
+        },
+        {
+          "op": "nodeCount",
+          "value": 3
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-selection_reference-006",
+      "category": "selection_reference",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "\"that\" resolves to the most recently edited block when nothing is selected.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": null,
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            },
+            {
+              "id": "db",
+              "label": "PostgreSQL Database",
+              "x": 390,
+              "y": 100
+            }
+          ],
+          "edges": [],
+          "recentIds": [
+            "db"
+          ]
+        }
+      },
+      "steps": [
+        {
+          "say": "Make that red"
+        }
+      ],
+      "backendResponses": {
+        "Make that red": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "that",
+              "color": "red"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "that",
+          "color": "red"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "PostgreSQL Database",
+          "color": "red"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "PostgreSQL Database",
+          "prop": "color",
+          "value": "red"
+        },
+        {
+          "op": "nodeProp",
+          "node": "Frontend",
+          "prop": "color",
+          "value": "#6366f1"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-selection_reference-007",
+      "category": "selection_reference",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "\"that\" when the selection and the last edited block differ must ask which one is meant.",
+      "source": "src/targetResolver.test.ts#honors keep/remove negation and selection, but asks for conflicting pronouns",
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": null,
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "front",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            },
+            {
+              "id": "db",
+              "label": "PostgreSQL Database",
+              "x": 390,
+              "y": 100
+            }
+          ],
+          "edges": [],
+          "recentIds": [
+            "db"
+          ]
+        }
+      },
+      "selection": {
+        "nodes": [
+          "front"
+        ]
+      },
+      "steps": [
+        {
+          "say": "Make that red"
+        }
+      ],
+      "backendResponses": {
+        "Make that red": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "that",
+              "color": "red"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "that",
+          "color": "red"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "node",
+        "candidateLabels": [
+          "Frontend",
+          "PostgreSQL Database"
+        ],
+        "questionContains": "selected node or the last edited"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-ambiguous_reference-001",
+      "category": "ambiguous_reference",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "A bare \"database\" matches two blocks: the backend recognises the ambiguity and returns the local parse without a planner call; the client then asks, lists both, and changes nothing.",
+      "source": "src/targetResolver.test.ts#colors the second database after clarification and honors a selected block",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-two-databases"
+      },
+      "steps": [
+        {
+          "say": "Make the database orange"
+        }
+      ],
+      "backendResponses": {
+        "Make the database orange": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "database",
+              "color": "orange"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "database",
+          "color": "orange"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "node",
+        "candidateLabels": [
+          "Primary Database",
+          "Backup Database"
+        ]
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-ambiguous_reference-002",
+      "category": "ambiguous_reference",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Answering \"second one\" to the database question applies the colour to the second candidate only.",
+      "source": "src/targetResolver.test.ts#colors the second database after clarification and honors a selected block",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-two-databases"
+      },
+      "steps": [
+        {
+          "say": "Make the database orange"
+        },
+        {
+          "say": "second one"
+        }
+      ],
+      "backendResponses": {
+        "Make the database orange": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "database",
+              "color": "orange"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedResolvedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "Backup Database",
+          "color": "orange"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "Backup Database",
+          "prop": "color",
+          "value": "orange"
+        },
+        {
+          "op": "nodeProp",
+          "node": "Primary Database",
+          "prop": "color",
+          "value": "#6366f1"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-ambiguous_reference-003",
+      "category": "ambiguous_reference",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Destructive command with an ambiguous name must ask rather than delete.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-two-databases"
+      },
+      "steps": [
+        {
+          "say": "Delete the database"
+        }
+      ],
+      "backendResponses": {
+        "Delete the database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        },
+        {
+          "op": "nodeCount",
+          "value": 3
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "node",
+        "candidateLabels": [
+          "Primary Database",
+          "Backup Database"
+        ]
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-ambiguous_reference-004",
+      "category": "ambiguous_reference",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Ambiguous edge endpoint: the connect command asks which database is meant before drawing anything.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-two-databases"
+      },
+      "steps": [
+        {
+          "say": "Connect the database to the API"
+        }
+      ],
+      "backendResponses": {
+        "Connect the database to the API": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_EDGE",
+              "source": "database",
+              "target": "api"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "database",
+          "target": "api"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        },
+        {
+          "op": "edgeCount",
+          "value": 1
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "node",
+        "candidateLabels": [
+          "Primary Database",
+          "Backup Database"
+        ]
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-duplicate_labels-001",
+      "category": "duplicate_labels",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Replay case: of two identical labels, delete the one with no connections. The planner (authored response) names the connected duplicate by mistake; the backend checks connectivity against the scene edges and corrects the target to the isolated id.",
+      "source": "backend/replay_cases.json#correct isolated duplicate deletion",
+      "channel": "text",
+      "initialScene": {
+        "inline": {
+          "context": {
+            "type": "architecture",
+            "purpose": ""
+          },
+          "nodes": [
+            {
+              "id": "connected",
+              "label": "Authentication Service",
+              "x": 390,
+              "y": 100
+            },
+            {
+              "id": "isolated",
+              "label": "Authentication Service",
+              "x": 390,
+              "y": 260
+            },
+            {
+              "id": "frontend",
+              "label": "Frontend",
+              "x": 80,
+              "y": 100
+            }
+          ],
+          "edges": [
+            {
+              "id": "e1",
+              "source": "frontend",
+              "target": "connected"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "say": "Remove the authentication service which isn't connected to any other block."
+        }
+      ],
+      "backendResponses": {
+        "Remove the authentication service which isn't connected to any other block.": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "connected"
+            }
+          ],
+          "question": null,
+          "served": [
+            {
+              "type": "DELETE_NODE",
+              "target": "isolated"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "isolated"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "isolated"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 2
+        },
+        {
+          "op": "hasEdge",
+          "from": "frontend",
+          "to": "connected"
+        },
+        {
+          "op": "edgeCount",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false,
+      "notes": "Exercises guard_isolated_delete(). Observed offline: with a configured planner this phrase is NOT answered by the local parser, because the whole trailing clause becomes the delete target."
+    },
+    {
+      "id": "cmd-duplicate_labels-002",
+      "category": "duplicate_labels",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Two blocks both labelled \"Database\": a bare delete must ask which one.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-same-label-databases"
+      },
+      "steps": [
+        {
+          "say": "Delete the database"
+        }
+      ],
+      "backendResponses": {
+        "Delete the database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "clarification",
+      "expectedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        },
+        {
+          "op": "nodeCount",
+          "value": 3
+        }
+      ],
+      "expectedClarification": {
+        "required": true,
+        "kind": "node",
+        "candidateLabels": [
+          "Database",
+          "Database"
+        ]
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-duplicate_labels-003",
+      "category": "duplicate_labels",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Planner picks the wrong duplicate id; the client re-checks the stated graph relationship (\"connected to Redis\") and corrects the target.",
+      "source": "src/targetResolver.test.ts#corrects a wrong model ID for an isolated or connected duplicate",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-duplicate-services"
+      },
+      "steps": [
+        {
+          "say": "Make the Authentication Services connected to Redis orange"
+        }
+      ],
+      "backendResponses": {
+        "Make the Authentication Services connected to Redis orange": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "auth_isolated",
+              "color": "orange"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "auth_isolated",
+          "color": "orange"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "auth_connected",
+          "color": "orange"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeProp",
+          "node": "auth_connected",
+          "prop": "color",
+          "value": "orange"
+        },
+        {
+          "op": "nodeProp",
+          "node": "auth_isolated",
+          "prop": "color",
+          "value": "#6366f1"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-duplicate_labels-004",
+      "category": "duplicate_labels",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Ordinal reference: \"the second Authentication Services\" is the second by visual position (left to right, then top to bottom), even if the planner returns the first id.",
+      "source": "src/targetResolver.test.ts#uses visual order for second, and asks when duplicate names remain",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-duplicate-services"
+      },
+      "steps": [
+        {
+          "say": "Delete the second Authentication Services"
+        }
+      ],
+      "backendResponses": {
+        "Delete the second Authentication Services": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "DELETE_NODE",
+              "target": "auth_connected"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "auth_connected"
+        }
+      ],
+      "expectedResolvedActions": [
+        {
+          "type": "DELETE_NODE",
+          "target": "auth_isolated"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 5
+        },
+        {
+          "op": "hasEdge",
+          "from": "front",
+          "to": "auth_connected"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-selection_reference-008",
+      "category": "selection_reference",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "\"these\" with only one block selected is refused with a prompt to select more, and nothing changes.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic-undecided"
+      },
+      "selection": {
+        "nodes": [
+          "gate"
+        ]
+      },
+      "steps": [
+        {
+          "say": "Make these green"
+        }
+      ],
+      "backendResponses": {
+        "Make these green": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "UPDATE_NODE",
+              "target": "these",
+              "color": "green"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "rejected",
+      "expectedActions": [
+        {
+          "type": "UPDATE_NODE",
+          "target": "these",
+          "color": "green"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "unchanged"
+        }
+      ],
+      "expectedRejection": {
+        "layer": "frontend",
+        "messageContains": "Select at least two"
+      },
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-ambiguous_reference-005",
+      "category": "ambiguous_reference",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Reference by function rather than by label (\"the thing that handles login\" means Auth Service). Needs real semantic understanding; no deterministic parser can resolve it. Expectation is defined but cannot be verified offline.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "arch-basic"
+      },
+      "steps": [
+        {
+          "say": "Connect the thing that handles login to the database"
+        }
+      ],
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_EDGE",
+          "source": "auth",
+          "target": "db"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "hasEdge",
+          "from": "Auth Service",
+          "to": "PostgreSQL Database"
+        },
+        {
+          "op": "edgeCount",
+          "value": 3
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": false,
+      "executableIn": [],
+      "knownGap": false,
+      "notes": "Live-provider case: no offline result. A hand-written planner response would only test the pipeline, not the interpretation, so none is supplied."
+    }
+  ]
+}

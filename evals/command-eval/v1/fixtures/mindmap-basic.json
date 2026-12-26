@@ -1,0 +1,32 @@
+{
+  "name": "mindmap-basic",
+  "description": "Mind map canvas: central topic 'Ideas' with one branch 'Features'.",
+  "context": {
+    "type": "mindmap",
+    "purpose": "",
+    "rootId": "ideas"
+  },
+  "nodes": [
+    {
+      "id": "ideas",
+      "label": "Ideas",
+      "x": 80,
+      "y": 300,
+      "shape": "ellipse"
+    },
+    {
+      "id": "features",
+      "label": "Features",
+      "x": 600,
+      "y": 300
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "ideas",
+      "target": "features",
+      "relation": "branch"
+    }
+  ]
+}

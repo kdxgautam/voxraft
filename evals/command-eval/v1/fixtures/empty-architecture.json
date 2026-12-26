@@ -1,0 +1,10 @@
+{
+  "name": "empty-architecture",
+  "description": "Blank canvas with Architecture confirmed as the diagram type.",
+  "context": {
+    "type": "architecture",
+    "purpose": ""
+  },
+  "nodes": [],
+  "edges": []
+}

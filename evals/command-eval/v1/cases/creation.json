@@ -1,0 +1,978 @@
+{
+  "schemaVersion": "1",
+  "group": "creation",
+  "cases": [
+    {
+      "id": "cmd-creation_simple-001",
+      "category": "creation_simple",
+      "difficulty": "easy",
+      "split": "dev",
+      "description": "Single block on a blank, undecided canvas is created by the local parser without a planner call.",
+      "source": "backend/benchmark_latency.py#Add Redis",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-undecided"
+      },
+      "steps": [
+        {
+          "say": "Add Redis"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 1
+        },
+        {
+          "op": "hasNode",
+          "label": "Redis"
+        },
+        {
+          "op": "canUndo",
+          "value": true
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_simple-002",
+      "category": "creation_simple",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Short single-block creation on a confirmed Architecture canvas takes the backend quick path (no planner); a database name becomes a cylinder.",
+      "source": "docs/evaluation-2026-11-15.md#Simple command latency improvement",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Create a PostgreSQL database"
+        }
+      ],
+      "backendResponses": {
+        "Create a PostgreSQL database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "PostgreSQL database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "PostgreSQL database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 1
+        },
+        {
+          "op": "nodeProp",
+          "node": "PostgreSQL database",
+          "prop": "shape",
+          "value": "cylinder"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_simple-003",
+      "category": "creation_simple",
+      "difficulty": "easy",
+      "split": "heldout",
+      "description": "Explicit shape request: the local parser keeps the named shape.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-undecided"
+      },
+      "steps": [
+        {
+          "say": "Add a cylinder called Cache"
+        }
+      ],
+      "backendResponses": {
+        "Add a cylinder called Cache": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Cache",
+              "shape": "cylinder"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Cache",
+          "shape": "cylinder"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 1
+        },
+        {
+          "op": "nodeProp",
+          "node": "Cache",
+          "prop": "shape",
+          "value": "cylinder"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_simple-004",
+      "category": "creation_simple",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Longer creation phrase on Architecture exceeds the quick-path limit and goes to the planner (authored planner response).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Add a Redis cache for session storage"
+        }
+      ],
+      "backendResponses": {
+        "Add a Redis cache for session storage": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis cache",
+              "shape": "cylinder"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis cache"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 1
+        },
+        {
+          "op": "hasNode",
+          "label": "Redis cache"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false,
+      "notes": "Planner response is hand-authored. It checks the offline pipeline, not LLM quality."
+    },
+    {
+      "id": "cmd-creation_multi-001",
+      "category": "creation_multi",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Three components with \"a\" articles and \"and\" before the last item on an undecided canvas (neutral-canvas local parser).",
+      "source": "backend/replay_cases.json#three component creation",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-undecided"
+      },
+      "steps": [
+        {
+          "say": "Create a frontend, a FastAPI backend and a PostgreSQL database"
+        }
+      ],
+      "backendResponses": {
+        "Create a frontend, a FastAPI backend and a PostgreSQL database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "frontend"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "FastAPI backend"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "PostgreSQL database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Frontend"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "FastAPI backend"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "PostgreSQL database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeLabels",
+          "labels": [
+            "Frontend",
+            "FastAPI backend",
+            "PostgreSQL database"
+          ]
+        },
+        {
+          "op": "noOverlap"
+        },
+        {
+          "op": "pastDepthDelta",
+          "value": 1
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false,
+      "notes": "replay_cases.json sends this without a diagram_context and expects mode llm; with the real client context (type null) the neutral-canvas local parser handles it."
+    },
+    {
+      "id": "cmd-creation_multi-002",
+      "category": "creation_multi",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Speech transcript with no separator between \"front end\" and \"API gateway\" on an undecided canvas. Intended: five components with the boundary between Frontend and API Gateway recovered.",
+      "source": "backend/replay_cases.json#missing separator between components",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-undecided"
+      },
+      "steps": [
+        {
+          "say": "Create front end API gateway, auth service, order service, and PostgreSQL database."
+        }
+      ],
+      "backendResponses": {
+        "Create front end API gateway, auth service, order service, and PostgreSQL database.": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "front end API gateway"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "auth service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "order service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "PostgreSQL database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Frontend"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "API Gateway"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Auth Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Order Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "PostgreSQL Database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeLabels",
+          "labels": [
+            "Frontend",
+            "API Gateway",
+            "Auth Service",
+            "Order Service",
+            "PostgreSQL Database"
+          ]
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": true,
+      "knownGapNote": "On an undecided canvas the neutral-canvas branch of plan() runs the regex parser, which merges \"front end API gateway\" into one block (4 blocks, not 5) and never reaches the planner that replay_cases.json expects. docs/evaluation-2026-11-15.md reports the same merge for the offline replay."
+    },
+    {
+      "id": "cmd-creation_multi-003",
+      "category": "creation_multi",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Same separator-less transcript on a confirmed Architecture canvas goes to the planner; backend canonicalises \"front end\" to \"Frontend\" (authored planner response returns the raw \"front end\").",
+      "source": "backend/replay_cases.json#missing separator between components",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Create front end API gateway, auth service, order service, and PostgreSQL database."
+        }
+      ],
+      "backendResponses": {
+        "Create front end API gateway, auth service, order service, and PostgreSQL database.": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "front end"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "API Gateway"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Auth Service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Order Service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "PostgreSQL Database"
+            }
+          ],
+          "question": null,
+          "served": [
+            {
+              "type": "ADD_NODE",
+              "label": "Frontend"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "API Gateway"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Auth Service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Order Service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "PostgreSQL Database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Frontend"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "API Gateway"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Auth Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Order Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "PostgreSQL Database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeLabels",
+          "labels": [
+            "Frontend",
+            "API Gateway",
+            "Auth Service",
+            "Order Service",
+            "PostgreSQL Database"
+          ]
+        },
+        {
+          "op": "noOverlap"
+        },
+        {
+          "op": "nodeProp",
+          "node": "PostgreSQL Database",
+          "prop": "shape",
+          "value": "cylinder"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false,
+      "notes": "Verifies align_planned_actions label canonicalisation and architecture database shape inference; says nothing about real LLM accuracy."
+    },
+    {
+      "id": "cmd-creation_multi-004",
+      "category": "creation_multi",
+      "difficulty": "medium",
+      "split": "heldout",
+      "description": "Five-item Oxford-comma list on an undecided canvas.",
+      "source": "backend/tests/test_main.py#test_fallback_multi_turn",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-undecided"
+      },
+      "steps": [
+        {
+          "say": "Create a frontend, an API gateway, an auth service, an order service, and a PostgreSQL database"
+        }
+      ],
+      "backendResponses": {
+        "Create a frontend, an API gateway, an auth service, an order service, and a PostgreSQL database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "frontend"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "API gateway"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "auth service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "order service"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "PostgreSQL database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Frontend"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "API Gateway"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Auth Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Order Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "PostgreSQL Database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeLabels",
+          "labels": [
+            "Frontend",
+            "API Gateway",
+            "Auth Service",
+            "Order Service",
+            "PostgreSQL Database"
+          ]
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_multi-005",
+      "category": "creation_multi",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Three single-word components with an Oxford comma on Architecture; too long for the quick path so the planner is used (authored response).",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Add Redis, Kafka, and Elasticsearch"
+        }
+      ],
+      "backendResponses": {
+        "Add Redis, Kafka, and Elasticsearch": {
+          "provenance": "authored_planner_mock",
+          "mode": "llm",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Redis"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Kafka"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Elasticsearch"
+            }
+          ],
+          "question": null
+        }
+      },
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Redis"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Kafka"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Elasticsearch"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeLabels",
+          "labels": [
+            "Redis",
+            "Kafka",
+            "Elasticsearch"
+          ]
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_multi-006",
+      "category": "creation_multi",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Flowchart canvas: a conditional sentence becomes a decision, two outcome steps and two labelled sequence edges via the local flowchart parser.",
+      "source": "backend/tests/test_remaining_stages.py#test_flowchart_local_command_labels_outcomes_and_loop_layout",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "flowchart-empty"
+      },
+      "steps": [
+        {
+          "say": "If payment succeeds, send receipt; otherwise retry"
+        }
+      ],
+      "backendResponses": {
+        "If payment succeeds, send receipt; otherwise retry": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Payment succeeds?",
+              "role": "decision",
+              "roleSource": "intent"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Send receipt",
+              "role": "process",
+              "roleSource": "intent"
+            },
+            {
+              "type": "ADD_NODE",
+              "label": "Retry",
+              "role": "process",
+              "roleSource": "intent"
+            },
+            {
+              "type": "ADD_EDGE",
+              "source": "Payment succeeds?",
+              "target": "Send receipt",
+              "label": "Yes",
+              "relation": "sequence",
+              "relationSource": "intent"
+            },
+            {
+              "type": "ADD_EDGE",
+              "source": "Payment succeeds?",
+              "target": "Retry",
+              "label": "No",
+              "relation": "sequence",
+              "relationSource": "intent"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Payment succeeds?",
+          "role": "decision"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Send receipt"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Retry"
+        },
+        {
+          "type": "ADD_EDGE",
+          "source": "Payment succeeds?",
+          "target": "Send receipt",
+          "label": "Yes",
+          "relation": "sequence"
+        },
+        {
+          "type": "ADD_EDGE",
+          "source": "Payment succeeds?",
+          "target": "Retry",
+          "label": "No",
+          "relation": "sequence"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 3
+        },
+        {
+          "op": "edgeCount",
+          "value": 2
+        },
+        {
+          "op": "hasEdge",
+          "from": "Payment succeeds?",
+          "to": "Send receipt"
+        },
+        {
+          "op": "hasEdge",
+          "from": "Payment succeeds?",
+          "to": "Retry"
+        },
+        {
+          "op": "nodeProp",
+          "node": "Payment succeeds?",
+          "prop": "shape",
+          "value": "diamond"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_multi-007",
+      "category": "creation_multi",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Mind-map canvas: \"add X under Y\" creates the topic and a branch edge from its parent through the local mind-map parser.",
+      "source": "backend/tests/test_remaining_stages.py#test_scoped_commands_and_agents",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "mindmap-basic"
+      },
+      "steps": [
+        {
+          "say": "Add Payments under Features"
+        }
+      ],
+      "backendResponses": {
+        "Add Payments under Features": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "Payments"
+            },
+            {
+              "type": "ADD_EDGE",
+              "source": "Features",
+              "target": "Payments",
+              "relation": "branch"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Payments"
+        },
+        {
+          "type": "ADD_EDGE",
+          "source": "Features",
+          "target": "Payments",
+          "relation": "branch"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 3
+        },
+        {
+          "op": "hasEdge",
+          "from": "Features",
+          "to": "Payments"
+        },
+        {
+          "op": "noOverlap"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_simple-005",
+      "category": "creation_simple",
+      "difficulty": "medium",
+      "split": "dev",
+      "description": "Undecided canvas: a database-sounding name stays a neutral rectangle. The planner prompt forbids inferring a database cylinder from a label before the diagram type is confirmed.",
+      "source": "backend/main.py llm_plan_detail system prompt (undecided or Mixed canvas rule)",
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-undecided"
+      },
+      "steps": [
+        {
+          "say": "Add PostgreSQL database"
+        }
+      ],
+      "backendResponses": {
+        "Add PostgreSQL database": {
+          "provenance": "recorded_local_parser",
+          "mode": "fallback",
+          "actions": [
+            {
+              "type": "ADD_NODE",
+              "label": "PostgreSQL database"
+            }
+          ]
+        }
+      },
+      "expectedExecutionPath": "local_parser",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "PostgreSQL database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeCount",
+          "value": 1
+        },
+        {
+          "op": "nodeProp",
+          "node": "PostgreSQL database",
+          "prop": "shape",
+          "value": "rectangle"
+        }
+      ],
+      "requiresExternalProvider": false,
+      "offlineExecutable": true,
+      "executableIn": [
+        "frontend",
+        "backend"
+      ],
+      "knownGap": false
+    },
+    {
+      "id": "cmd-creation_multi-008",
+      "category": "creation_multi",
+      "difficulty": "hard",
+      "split": "dev",
+      "description": "Spoken list with no commas and no \"and\" before the last item on a confirmed Architecture canvas. The component boundaries can only be recovered by a real model. Expectation is defined but cannot be verified offline.",
+      "source": null,
+      "channel": "text",
+      "initialScene": {
+        "fixture": "empty-architecture"
+      },
+      "steps": [
+        {
+          "say": "Create a front end an API gateway an auth service an order service and a PostgreSQL database"
+        }
+      ],
+      "expectedExecutionPath": "planner",
+      "expectedActions": [
+        {
+          "type": "ADD_NODE",
+          "label": "Frontend"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "API Gateway"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Auth Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "Order Service"
+        },
+        {
+          "type": "ADD_NODE",
+          "label": "PostgreSQL Database"
+        }
+      ],
+      "expectedSceneInvariants": [
+        {
+          "op": "nodeLabels",
+          "labels": [
+            "Frontend",
+            "API Gateway",
+            "Auth Service",
+            "Order Service",
+            "PostgreSQL Database"
+          ]
+        }
+      ],
+      "requiresExternalProvider": true,
+      "offlineExecutable": false,
+      "executableIn": [],
+      "knownGap": false,
+      "notes": "Live-provider case: no recorded or authored planner response exists, so no offline result is produced. Do not fabricate one."
+    }
+  ]
+}

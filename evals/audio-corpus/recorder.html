@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voxraft speech corpus recorder</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 18px;color:#182235;background:#f7f8fa}
+  h1,h2{line-height:1.2} .layout{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:20px}
+  .card{background:white;border:1px solid #d7dce5;border-radius:12px;padding:20px;margin-bottom:16px}
+  #slots{max-height:72vh;overflow:auto;padding:0;list-style:none} #slots button{display:block;width:100%;text-align:left;padding:9px;border:0;border-radius:6px;background:transparent;cursor:pointer}
+  #slots button:hover,#slots button.selected{background:#e5eefc} #slots small{display:block;color:#566}
+  button{cursor:pointer;padding:8px 12px;margin:3px;border:1px solid #a8b3c5;border-radius:7px;background:white;color:#182235}
+  button.primary{background:#1757a6;color:white;border-color:#1757a6} button:disabled{opacity:.45;cursor:not-allowed}
+  label{display:block;margin:9px 0;font-weight:600} input,textarea,select{box-sizing:border-box;width:100%;padding:8px;margin-top:4px;border:1px solid #a8b3c5;border-radius:6px;font:inherit}
+  input[type=checkbox]{width:auto;margin:0 7px 0 0} .check{font-weight:400} .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .prompt{font-size:1.2rem;font-weight:650;background:#eef4ff;padding:15px;border-radius:8px} .hint{color:#465466}
+  #message{min-height:1.5em;font-weight:600} .warn{color:#a22820} .ok{color:#14663c}
+  audio{width:100%;margin:12px 0}
+  @media(max-width:760px){.layout,.grid{display:block}#slots{max-height:260px}}
+</style>
+<h1>Voxraft speech corpus recorder</h1>
+<p>Local recording only. Obtain the speaker's consent before recording. Audio and metadata stay on this computer. Speak one instruction per take, with about 0.4 seconds of room tone before and after. For the fragment prompt, keep recording during the pause.</p>
+<div class="layout">
+  <aside class="card"><h2>30 recording slots</h2><p id="progress"></p><ul id="slots"></ul></aside>
+  <main>
+    <section class="card">
+      <h2 id="heading"></h2><p id="category" class="hint"></p><p id="prompt" class="prompt"></p><p id="segments" class="hint"></p>
+      <p class="hint">Before recording, confirm both items below for the current speaker.</p>
+      <label class="check"><input id="consentGiven" type="checkbox">Speaker consent was obtained before recording</label>
+      <label class="check"><input id="internalUse" type="checkbox">Consent covers internal evaluation</label>
+      <button id="record" class="primary">Record</button><button id="stop" disabled>Stop</button><button id="save" disabled>Save recording</button><button id="play" disabled>Replay saved recording</button>
+      <span id="timer"></span><audio id="player" controls></audio>
+      <p id="message" role="status"></p>
+    </section>
+    <section class="card"><h2>Human verification and metadata</h2>
+      <p class="hint">Replay the saved take, type what was actually spoken, and mark the first and last speech sounds. Other speaker and device details may remain unknown.</p>
+      <label>Words heard in the recording<textarea id="referenceTranscript" rows="2" autocomplete="off"></textarea></label>
+      <div class="grid"><label>Speech start, seconds in full WAV<input id="speechStartSeconds" type="number" min="0" step="0.01"></label>
+      <label>Speech end, seconds in full WAV<input id="speechEndSeconds" type="number" min="0" step="0.01"></label></div>
+      <button id="markStart">Mark start at playback position</button><button id="markEnd">Mark end at playback position</button>
+      <label class="check"><input id="verifiedByListening" type="checkbox">I replayed this saved take and verified the transcript above</label>
+      <details><summary>Speaker, device and consent details (optional to refine)</summary>
+      <div class="grid">
+        <label>Speaker ID<input id="speakerId" placeholder="spk-001"></label>
+        <label>Accent group<input id="accentGroup" placeholder="e.g. Indian English (Hindi L1)"></label>
+        <label>Native languages, comma separated<input id="nativeLanguages" placeholder="Hindi, English"></label>
+        <label>Age band<select id="ageBand"><option>undisclosed</option><option>18-24</option><option>25-34</option><option>35-44</option><option>45-54</option><option>55+</option></select></label>
+        <label>Microphone type<select id="microphoneType"><option>unknown</option><option>headset</option><option>laptop_builtin</option><option>phone</option><option>usb_condenser</option><option>bluetooth_earbuds</option><option>other</option></select></label>
+        <label>Microphone model<input id="microphoneModel" placeholder="Device model"></label>
+        <label>Noise condition<select id="noiseCondition"><option>unknown</option><option>quiet_room</option><option>office_background</option><option>cafe_babble</option><option>street_traffic</option><option>fan_or_keyboard</option><option>other</option></select></label>
+        <label>Estimated SNR dB, optional<input id="snrDb" type="number" step="0.1"></label>
+        <label>Consent record version<input id="consentVersion" placeholder="recorder-checkbox-v1"></label>
+        <label>Consent date<input id="consentDate" type="date"></label>
+        <label>Recorded date<input id="recordedAt" type="date"></label>
+      </div>
+      <label class="check"><input id="freeSpeech" type="checkbox">Speaker used their own phrasing</label><br>
+      <label>Notes, optional<input id="notes" placeholder="Pause or environment note, no personal information"></label>
+      </details>
+      <button id="saveMetadata" class="primary">Save verified metadata</button>
+    </section>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let state,slot,context,source,processor,stream,chunks=[],recordingStarted=0,tick,prepared;
+const fields=['referenceTranscript','speechStartSeconds','speechEndSeconds','speakerId','accentGroup','nativeLanguages','ageBand','microphoneType','microphoneModel','noiseCondition','snrDb','consentVersion','consentDate','recordedAt','notes'];
+function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function message(value,bad=false){$('message').textContent=value;$('message').className=bad?'warn':'ok';}
+function renderSlots(){
+  $('slots').replaceChildren();let count=0;
+  for(const item of state.plan.prompts){
+    const recorded=!!state.recordings[item.slot],verified=!!state.metadata[item.slot]?.verifiedByListening;
+    if(recorded&&verified)count++;
+    const li=document.createElement('li'),button=document.createElement('button');
+    button.textContent=`${item.slot} · ${item.promptText}`;button.className=item.slot===slot?'selected':'';
+    const small=document.createElement('small');small.textContent=verified?'Recorded and verified':recorded?'Recorded; transcript needs verification':'Not recorded';
+    button.append(small);button.onclick=()=>select(item.slot);li.append(button);$('slots').append(li);
+  }
+  $('progress').textContent=`${count} of 30 verified`;
+}
+function select(id){
+  if(stream){message('Stop the current recording before changing slots.',true);return;}
+  slot=id;prepared=null;const item=state.plan.prompts.find(p=>p.slot===id);
+  $('heading').textContent=`${id} · ${item.category.replaceAll('_',' ')}`;
+  $('category').textContent=`Frozen case ${item.caseId}`;$('prompt').textContent=item.promptText;
+  $('segments').textContent=item.spokenSegments.length>1?`Speak with a natural pause: ${item.spokenSegments.join(' … [pause while recording] … ')}`:'Keep a natural pause if needed; do not stop recording mid-instruction.';
+  $('player').removeAttribute('src');$('player').load();
+  const saved=state.metadata[id]||{};
+  for(const name of fields){$(name).value=name==='nativeLanguages'?(saved[name]||[]).join(', '):saved[name]??'';}
+  const defaults={speakerId:'spk-001',accentGroup:'undisclosed',nativeLanguages:'undisclosed',ageBand:'undisclosed',microphoneType:'unknown',microphoneModel:'unknown',noiseCondition:'unknown',consentVersion:'recorder-checkbox-v1'};
+  for(const [name,value] of Object.entries(defaults))if(!saved[name])$(name).value=value;
+  for(const name of ['consentDate','recordedAt'])if(!saved[name])$(name).value=localDate();
+  for(const name of ['verifiedByListening','consentGiven','freeSpeech'])$(name).checked=!!saved[name];
+  $('internalUse').checked=(saved.allowedUses||[]).includes('internal_evaluation');
+  $('verifiedByListening').checked=false;
+  $('verifiedByListening').disabled=true;
+  const exists=!!state.recordings[id];$('play').disabled=!exists;$('save').disabled=true;
+  $('record').textContent=exists?'Record replacement':'Record';
+  $('timer').textContent=exists?`${state.recordings[id].durationSeconds.toFixed(2)} s saved`:'';
+  message(exists?'Replay the saved recording, then verify its transcript.':'Ready to record.');renderSlots();
+}
+function flatten(){const size=chunks.reduce((n,c)=>n+c.length,0),out=new Float32Array(size);let at=0;for(const c of chunks){out.set(c,at);at+=c.length;}return out;}
+function wavFrom(samples,rate){
+  const count=Math.floor(samples.length*16000/rate),bytes=new ArrayBuffer(44+count*2),v=new DataView(bytes);
+  const word=(at,text)=>{for(let i=0;i<text.length;i++)v.setUint8(at+i,text.charCodeAt(i));};
+  word(0,'RIFF');v.setUint32(4,36+count*2,true);word(8,'WAVE');word(12,'fmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  word(36,'data');v.setUint32(40,count*2,true);
+  for(let i=0;i<count;i++){const where=i*rate/16000,lo=Math.floor(where),hi=Math.min(lo+1,samples.length-1),f=where-lo;
+    const sample=Math.max(-1,Math.min(1,(samples[lo]||0)*(1-f)+(samples[hi]||0)*f));
+    v.setInt16(44+i*2,sample<0?Math.round(sample*32768):Math.round(sample*32767),true);}
+  return new Blob([bytes],{type:'audio/wav'});
+}
+async function start(){
+  if(!$('consentGiven').checked||!$('internalUse').checked)return message('Confirm speaker consent and internal evaluation use before recording.',true);
+  if(state.recordings[slot]&&!confirm(`Record a replacement for ${slot}? The saved file is retained until you explicitly save the new take.`))return;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    context=new AudioContext();source=context.createMediaStreamSource(stream);processor=context.createScriptProcessor(4096,1,1);chunks=[];
+    processor.onaudioprocess=e=>{chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));e.outputBuffer.getChannelData(0).fill(0);};
+    source.connect(processor);processor.connect(context.destination);await context.resume();
+    recordingStarted=performance.now();$('record').disabled=true;$('stop').disabled=false;$('save').disabled=true;
+    tick=setInterval(()=>{$('timer').textContent=`${((performance.now()-recordingStarted)/1000).toFixed(1)} s recording`;if(performance.now()-recordingStarted>=30000)stop();},100);
+    message('Recording. Leave room tone before and after; keep recording through intentional pauses.');
+  }catch(error){stream?.getTracks().forEach(t=>t.stop());stream=null;message(`Microphone unavailable: ${error.message}`,true);}
+}
+async function stop(){
+  if(!stream)return;clearInterval(tick);processor.disconnect();source.disconnect();stream.getTracks().forEach(t=>t.stop());stream=null;
+  const rate=context.sampleRate;await context.close();context=null;prepared=wavFrom(flatten(),rate);
+  $('player').src=URL.createObjectURL(prepared);$('record').disabled=false;$('stop').disabled=true;$('save').disabled=false;
+  $('timer').textContent=`${(prepared.size-44)/32000} s new take`;message('Replay the new take. Save it only if it sounds right.');
+}
+async function save(){
+  if(!prepared)return;const replace=!!state.recordings[slot];
+  if(replace&&!confirm(`Replace the saved ${slot} recording now? Its verified transcript will be reset.`))return;
+  const res=await fetch(`/api/audio/${slot}${replace?'?replace=1':''}`,{method:'PUT',headers:{'Content-Type':'audio/wav'},body:prepared});
+  const body=await res.json();if(!res.ok)return message(body.error||'Save failed',true);
+  prepared=null;state=await (await fetch('/api/state')).json();select(slot);message(`Saved ${slot}: ${body.durationSeconds.toFixed(2)} seconds of submitted audio.`);
+}
+async function play(){if(!state.recordings[slot])return;$('player').src=`/audio/${slot}?t=${Date.now()}`;await $('player').play();}
+$('player').addEventListener('ended',()=>{if(state.recordings[slot]&&!prepared){$('verifiedByListening').disabled=false;message('Replay complete. Type the actual words, then verify the transcript.');}});
+async function saveMetadata(){
+  if(!state.recordings[slot])return message('Record and save audio first.',true);
+  if(!$('verifiedByListening').checked)return message('Replay the saved recording and check transcript verification.',true);
+  const data={};for(const name of fields)data[name]=$(name).value.trim();
+  data.nativeLanguages=data.nativeLanguages.split(',').map(s=>s.trim()).filter(Boolean);
+  data.snrDb=data.snrDb===''?null:Number(data.snrDb);
+  data.speechStartSeconds=data.speechStartSeconds===''?null:Number(data.speechStartSeconds);
+  data.speechEndSeconds=data.speechEndSeconds===''?null:Number(data.speechEndSeconds);
+  for(const name of ['verifiedByListening','consentGiven','freeSpeech'])data[name]=$(name).checked;
+  data.allowedUses=$('internalUse').checked?['internal_evaluation']:[];
+  const res=await fetch(`/api/metadata/${slot}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const result=await res.json();if(!res.ok)return message(result.error||'Metadata failed',true);
+  state=await (await fetch('/api/state')).json();renderSlots();message(`Verified metadata saved for ${slot}.`);
+}
+$('record').onclick=start;$('stop').onclick=stop;$('save').onclick=save;$('play').onclick=play;$('saveMetadata').onclick=saveMetadata;
+$('markStart').onclick=()=>$('speechStartSeconds').value=$('player').currentTime.toFixed(2);
+$('markEnd').onclick=()=>$('speechEndSeconds').value=$('player').currentTime.toFixed(2);
+fetch('/api/state').then(r=>r.json()).then(value=>{state=value;select(value.plan.prompts[0].slot);}).catch(e=>message(`Cannot load recorder: ${e.message}`,true));
+</script>
+</html>

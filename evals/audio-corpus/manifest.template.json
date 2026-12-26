@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1",
+  "corpusName": "voxraft-real-speech-v1",
+  "status": "template",
+  "created": "2026-12-17",
+  "protocolVersion": "1.0",
+  "recordings": [
+    {
+      "id": "rec-0000",
+      "caseId": "cmd-creation_simple-001",
+      "file": "audio/rec-0000.wav",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "durationSeconds": 1.0,
+      "audioFormat": {"container": "wav", "sampleRateHz": 16000, "channels": 1, "sampleFormat": "pcm_s16le"},
+      "promptText": "Add Redis",
+      "referenceTranscript": "Add Redis",
+      "speechTiming": {"startSeconds": 0.3, "endSeconds": 0.7, "reviewedByHuman": false},
+      "freeSpeech": false,
+      "noiseCondition": "quiet_room",
+      "snrDb": null,
+      "microphone": {"type": "headset", "model": "REPLACE_WITH_REAL_MODEL"},
+      "speaker": {"speakerId": "spk-000", "accentGroup": "REPLACE_WITH_SELF_DESCRIBED_ACCENT", "nativeLanguages": ["REPLACE"], "ageBand": "undisclosed", "selfDescribedGender": null},
+      "consent": {"speakerConsentGiven": false, "consentVersion": "REPLACE", "consentDate": "1970-01-01", "allowedUses": ["internal_evaluation"], "withdrawn": false},
+      "recordedAt": "1970-01-01",
+      "notes": "TEMPLATE ROW. Not a real recording. Copy the object, fill every field from the real session, and add it to manifest.json only after the audio file exists."
+    }
+  ]
+}

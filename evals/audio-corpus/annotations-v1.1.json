@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.1",
+  "baseManifestFile": "manifest.json",
+  "baseManifestSha256": "ea71fb37161a3fe87bbc6c796851399fef190e426d9b3a14022f2e1f78551612",
+  "verifiedDate": "2026-12-20",
+  "notes": "Versioned audio-verification addendum for M4.1. Frozen manifest.json and WAV files remain untouched.",
+  "annotations": {
+    "rec-0025": {
+      "verifiedSpokenText": "duplicate delivery",
+      "manifestReferenceText": "add redis",
+      "speechWindowApproxSeconds": [1.0, 3.1],
+      "classification": "recording_label_mismatch",
+      "excludeFromCommandWer": true,
+      "rationale": "Direct audio inspection confirmed the speaker accidentally read the category label ('duplicate delivery') instead of the prompt ('add redis'). Gnani achieved 0/2 WER on the actual audio in all three M3.2 arms."
+    },
+    "rec-0012": {
+      "verifiedSpokenText": "rename frontend to web app",
+      "manifestReferenceText": "Rename Frontend to Web App",
+      "speechWindowApproxSeconds": [1.3, 3.4],
+      "classification": "verified_acoustic_error",
+      "excludeFromCommandWer": false,
+      "rationale": "Direct audio inspection confirmed the speaker said 'rename frontend to web app' with a soft 'fr-' onset. All three M3.2 arms misrecognized 'frontend' as 'content' (genuine STT acoustic error)."
+    }
+  }
+}

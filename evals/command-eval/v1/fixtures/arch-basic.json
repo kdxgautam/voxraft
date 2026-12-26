@@ -1,0 +1,47 @@
+{
+  "name": "arch-basic",
+  "description": "Confirmed Architecture canvas: Frontend -> API Gateway -> Auth Service, plus an unconnected PostgreSQL Database. Unique labels. Positions on a 310 px grid.",
+  "context": {
+    "type": "architecture",
+    "purpose": ""
+  },
+  "nodes": [
+    {
+      "id": "front",
+      "label": "Frontend",
+      "x": 80,
+      "y": 100
+    },
+    {
+      "id": "gate",
+      "label": "API Gateway",
+      "x": 390,
+      "y": 100
+    },
+    {
+      "id": "auth",
+      "label": "Auth Service",
+      "x": 700,
+      "y": 100
+    },
+    {
+      "id": "db",
+      "label": "PostgreSQL Database",
+      "x": 1010,
+      "y": 100,
+      "shape": "cylinder"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "front",
+      "target": "gate"
+    },
+    {
+      "id": "e2",
+      "source": "gate",
+      "target": "auth"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import { actionSchema, descendantNodeIds, effectiveDiagramType, execute, newId, resolveContainer, SceneError, type Action, type Node, type Scene } from './scene';
 import { z } from 'zod';
 
-const normalize=(value:string)=>value.toLowerCase().replace(/\bfront[\s-]?end\b/g,'frontend').replace(/^(?:the|a|an)\s+/,'').replace(/\s+(?:block|component)$/,'').replace(/[.,!?]+$/,'').trim();
+const normalize=(value:string)=>value.toLowerCase().replace(/\bfront[\s-]?end\b/g,'frontend').replace(/^(?:the|a|an)[.,]?\s+/,'').replace(/\s+(?:block|component)$/,'').replace(/[.,!?]+$/,'').trim();
 const ordinal:Record<string,number>={first:0,second:1,third:2};
 const selectedWord=(value:string)=>/^(?:the )?(?:this|selected)(?: (?:one|node|box|block|component))?$/i.test(value.trim());
 const vagueWord=(value:string)=>/^(?:the )?(?:that(?: (?:one|node|box|block|component))?|it)$/i.test(value.trim());

@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://voxraft.local/evals/audio-corpus/manifest.schema.json",
+  "title": "Voxraft real-speech audio corpus manifest",
+  "description": "One entry per recording. Validated by `backend/eval_baseline.py audio-check` (subset validator: $ref, type, enum, pattern, minLength, minimum, required, properties, items). Audio files are never stored in this repository by default; the manifest records the path relative to this directory and the SHA-256 of each file.",
+  "definitions": {
+    "recording": {
+      "type": "object",
+      "required": ["id", "caseId", "file", "sha256", "durationSeconds", "audioFormat", "promptText", "referenceTranscript", "speechTiming", "noiseCondition", "microphone", "speaker", "consent", "recordedAt"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^rec-[0-9]{4}$"},
+        "caseId": {"type": "string", "pattern": "^cmd-[a-z_]+-[0-9]{3}$", "description": "Command-eval case this recording is a spoken instance of. Must exist in evals/command-eval/v1/cases."},
+        "file": {"type": "string", "minLength": 5, "pattern": "\\.wav$", "description": "Path relative to evals/audio-corpus/, e.g. audio/rec-0001.wav"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "durationSeconds": {"type": "number", "minimum": 0.2},
+        "audioFormat": {
+          "type": "object",
+          "required": ["container", "sampleRateHz", "channels", "sampleFormat"],
+          "properties": {
+            "container": {"type": "string", "enum": ["wav"]},
+            "sampleRateHz": {"type": "integer", "enum": [16000]},
+            "channels": {"type": "integer", "enum": [1]},
+            "sampleFormat": {"type": "string", "enum": ["pcm_s16le"]}
+          }
+        },
+        "promptText": {"type": "string", "minLength": 1, "description": "Exact text shown to the speaker (copied from the case's spoken utterance). May be empty only for free-speech takes, which must set freeSpeech=true."},
+        "referenceTranscript": {"type": "string", "minLength": 1, "description": "Human-verified transcript of what was actually said, including disfluencies the speaker kept. Two annotators for the first 10 percent of clips; disagreements resolved before release."},
+        "speechTiming": {"type": "object", "required": ["startSeconds", "endSeconds", "reviewedByHuman"], "properties": {
+          "startSeconds": {"type": "number", "minimum": 0},
+          "endSeconds": {"type": "number", "minimum": 0},
+          "reviewedByHuman": {"type": "boolean"}
+        }},
+        "freeSpeech": {"type": "boolean"},
+        "noiseCondition": {"type": "string", "enum": ["unknown", "quiet_room", "office_background", "cafe_babble", "street_traffic", "fan_or_keyboard", "other"]},
+        "snrDb": {"type": ["number", "null"]},
+        "microphone": {
+          "type": "object",
+          "required": ["type", "model"],
+          "properties": {
+            "type": {"type": "string", "enum": ["unknown", "headset", "laptop_builtin", "phone", "usb_condenser", "bluetooth_earbuds", "other"]},
+            "model": {"type": "string", "minLength": 1}
+          }
+        },
+        "speaker": {
+          "type": "object",
+          "required": ["speakerId", "accentGroup", "nativeLanguages", "ageBand"],
+          "properties": {
+            "speakerId": {"type": "string", "pattern": "^spk-[0-9]{3}$", "description": "Pseudonymous id. Never a name, email or phone number."},
+            "accentGroup": {"type": "string", "minLength": 1, "description": "Self-described, e.g. 'Indian English (Hindi L1)'."},
+            "nativeLanguages": {"type": "array", "items": {"type": "string"}},
+            "ageBand": {"type": "string", "enum": ["18-24", "25-34", "35-44", "45-54", "55+", "undisclosed"]},
+            "selfDescribedGender": {"type": ["string", "null"]}
+          }
+        },
+        "consent": {
+          "type": "object",
+          "required": ["speakerConsentGiven", "consentVersion", "consentDate", "allowedUses"],
+          "properties": {
+            "speakerConsentGiven": {"type": "boolean"},
+            "consentVersion": {"type": "string", "minLength": 1},
+            "consentDate": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+            "allowedUses": {"type": "array", "items": {"type": "string", "enum": ["internal_evaluation", "model_training", "public_release"]}},
+            "withdrawn": {"type": "boolean"}
+          }
+        },
+        "recordedAt": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "notes": {"type": "string"}
+      }
+    }
+  },
+  "type": "object",
+  "required": ["schemaVersion", "corpusName", "status", "created", "recordings"],
+  "properties": {
+    "schemaVersion": {"type": "string", "enum": ["1"]},
+    "corpusName": {"type": "string", "minLength": 1},
+    "status": {"type": "string", "enum": ["empty", "collecting", "released", "template"]},
+    "created": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "protocolVersion": {"type": "string"},
+    "recordings": {"type": "array", "items": {"$ref": "#/definitions/recording"}}
+  }
+}

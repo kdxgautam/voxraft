@@ -1,0 +1,1389 @@
+{
+  "schemaVersion": "1",
+  "corpusName": "voxraft-real-speech-v1",
+  "status": "collecting",
+  "created": "2026-12-20",
+  "protocolVersion": "1.0",
+  "recordings": [
+    {
+      "id": "rec-0001",
+      "caseId": "cmd-ambiguous_reference-002",
+      "file": "audio/rec-0001.wav",
+      "sha256": "d54a05f24b053d5b1a60e73d165141ea127f21306a204351b7529e8d8abc15f5",
+      "durationSeconds": 3.901312,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Make the database orange",
+      "referenceTranscript": "make the database orange",
+      "speechTiming": {
+        "startSeconds": 1.63,
+        "endSeconds": 3.4,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0002",
+      "caseId": "cmd-compound-001",
+      "file": "audio/rec-0002.wav",
+      "sha256": "eb865b28e2d927ebb5b536b3c197b0d00e9ec68c1c69156d95d9ff01521c2c9f",
+      "durationSeconds": 5.010625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Add Redis and connect it to Frontend",
+      "referenceTranscript": "add redis and connect it to frontend",
+      "speechTiming": {
+        "startSeconds": 1.6,
+        "endSeconds": 4.2,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0003",
+      "caseId": "cmd-concurrent_edit-001",
+      "file": "audio/rec-0003.wav",
+      "sha256": "9b9d53b963acccb83931be0c5bd105274612f56e170df3e526aefaca60bc19f2",
+      "durationSeconds": 5.437312,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Rename Frontend to Web App",
+      "referenceTranscript": "rename frontend to web app",
+      "speechTiming": {
+        "startSeconds": 1.75,
+        "endSeconds": 3.59,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0004",
+      "caseId": "cmd-connection-001",
+      "file": "audio/rec-0004.wav",
+      "sha256": "4a14c7b68bb41264d5b4b42b99bea0bbed500b289b8a1f2fc8b979d3102676f3",
+      "durationSeconds": 4.84,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Connect Frontend to Auth Service",
+      "referenceTranscript": "connect frontend to auth service",
+      "speechTiming": {
+        "startSeconds": 1.56,
+        "endSeconds": 4.11,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0005",
+      "caseId": "cmd-correction-001",
+      "file": "audio/rec-0005.wav",
+      "sha256": "a46b53bba0a7a37d19acbed3062d6956b60648a27c9776220f9ce2ac27eb9138",
+      "durationSeconds": 4.669313,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "No, put it above the API Gateway",
+      "referenceTranscript": "no, put it above the api gateway",
+      "speechTiming": {
+        "startSeconds": 1.31,
+        "endSeconds": 4.17,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0006",
+      "caseId": "cmd-creation_multi-002",
+      "file": "audio/rec-0006.wav",
+      "sha256": "a1ab15a2b857d606592c33d5b2781c50582be2d23919a67a2ea6aca3133a847f",
+      "durationSeconds": 9.874625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Create front end API gateway, auth service, order service, and PostgreSQL database.",
+      "referenceTranscript": "Create front end API gateway, auth service, order service, and PostgreSQL database.",
+      "speechTiming": {
+        "startSeconds": 1.54,
+        "endSeconds": 8.87,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0007",
+      "caseId": "cmd-creation_simple-001",
+      "file": "audio/rec-0007.wav",
+      "sha256": "02c998da89b56307e358e5dd7b5ff7074aeeeedb7bc50c12bd84670f38da219c",
+      "durationSeconds": 3.389312,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Add Redis",
+      "referenceTranscript": "add redis",
+      "speechTiming": {
+        "startSeconds": 1.35,
+        "endSeconds": 2.78,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0008",
+      "caseId": "cmd-duplicate_delivery-001",
+      "file": "audio/rec-0008.wav",
+      "sha256": "f6b338ac1eaded7ed3ee25362dfb0bd2744d20bd33c4238fc4ebe700b5482656",
+      "durationSeconds": 3.874625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Add Redis",
+      "referenceTranscript": "add redis",
+      "speechTiming": {
+        "startSeconds": 1.73,
+        "endSeconds": 2.85,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Offline smoke preparation: appended 0.400 s of room tone copied from the same take at 0.000-0.400 s; original SHA-256 059a8697ca069daf87d3885b8f19c8028a5f064f08f79b8c88170f63a88d49a8; original retained as rec-0008.original.wav. | Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0009",
+      "caseId": "cmd-duplicate_labels-001",
+      "file": "audio/rec-0009.wav",
+      "sha256": "f5e659b560c72317a472d6324776f54e64428d71cdc410ae373063ccae264d26",
+      "durationSeconds": 7.485313,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Remove the authentication service which isn't connected to any other block.",
+      "referenceTranscript": "Remove the authentication service which isn't connected to any other block.",
+      "speechTiming": {
+        "startSeconds": 1.76,
+        "endSeconds": 6.61,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0010",
+      "caseId": "cmd-fragment-001",
+      "file": "audio/rec-0010.wav",
+      "sha256": "b3b739bd4dfc85c504d508ef72946043444614f2e532eac67baf029b8ca32235",
+      "durationSeconds": 6.290625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Move the API Gateway above the database",
+      "referenceTranscript": "Move the API Gateway above the database",
+      "speechTiming": {
+        "startSeconds": 1.82,
+        "endSeconds": 5.52,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Offline smoke preparation: applied linear PCM gain 4.761 dB to target -10.5 dBFS peak; original SHA-256 72c5b04624f6a5c309bffaf122b562a1866ce074a3bccf4827bcf00315eb0993; original retained as rec-0010.original.wav. | Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0011",
+      "caseId": "cmd-nested_containers-001",
+      "file": "audio/rec-0011.wav",
+      "sha256": "03ea1c7e79cdb8c46a5a60682d1928ff88cda145d289a5e707f9b64b14ad5e49",
+      "durationSeconds": 5.096,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Put Backend container inside Data",
+      "referenceTranscript": "Put Backend container inside Data",
+      "speechTiming": {
+        "startSeconds": 1.5,
+        "endSeconds": 4.44,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0012",
+      "caseId": "cmd-rename_style-001",
+      "file": "audio/rec-0012.wav",
+      "sha256": "187eb445723467ec1989e3e1f38d4377b53ba3a011aa78c64011a5486da8df71",
+      "durationSeconds": 4.328,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Rename Frontend to Web App",
+      "referenceTranscript": "Rename Frontend to Web App",
+      "speechTiming": {
+        "startSeconds": 1.37,
+        "endSeconds": 3.81,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0013",
+      "caseId": "cmd-review_design-001",
+      "file": "audio/rec-0013.wav",
+      "sha256": "aa48a03c4b095aeab99cf81080dd3e2f443c837afec51f2882cd35f13f4f3142",
+      "durationSeconds": 3.474625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Review this diagram",
+      "referenceTranscript": "Review this diagram",
+      "speechTiming": {
+        "startSeconds": 1.38,
+        "endSeconds": 2.91,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0014",
+      "caseId": "cmd-selection_reference-001",
+      "file": "audio/rec-0014.wav",
+      "sha256": "2457165e64944a2f179ad4f8a603e4aed95a6354d8e41adf39653ce819554a44",
+      "durationSeconds": 2.792,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Make this blue",
+      "referenceTranscript": "make this blue",
+      "speechTiming": {
+        "startSeconds": 1.34,
+        "endSeconds": 2.29,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0015",
+      "caseId": "cmd-spatial-001",
+      "file": "audio/rec-0015.wav",
+      "sha256": "d61de5f5731f2362070e22f46e7923499ebd875797153a741df5054e8a587435",
+      "durationSeconds": 5.010625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Put the frontend before the API gateway.",
+      "referenceTranscript": "Put the frontend before the API gateway.",
+      "speechTiming": {
+        "startSeconds": 1.34,
+        "endSeconds": 4.51,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0016",
+      "caseId": "cmd-undo_redo-002",
+      "file": "audio/rec-0016.wav",
+      "sha256": "67991ced08d0d60aaabbc0bb6a02189cae21ff43be84259cf2ccaf1784e2c91a",
+      "durationSeconds": 2.536,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "redo",
+      "referenceTranscript": "redo",
+      "speechTiming": {
+        "startSeconds": 1.34,
+        "endSeconds": 1.51,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0017",
+      "caseId": "cmd-unsupported-002",
+      "file": "audio/rec-0017.wav",
+      "sha256": "e6a7ee95bf690e14eda1741fc829651f852f754dbad04331eed08d400fdccc76",
+      "durationSeconds": 3.389312,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Make me a sandwich",
+      "referenceTranscript": "Make me a sandwich",
+      "speechTiming": {
+        "startSeconds": 1.24,
+        "endSeconds": 2.59,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0018",
+      "caseId": "cmd-ambiguous_reference-004",
+      "file": "audio/rec-0018.wav",
+      "sha256": "9c7c2c574eaedc2a9bf7eabdd8cc15325b19e44dd9e80eda57203259719816b2",
+      "durationSeconds": 4.669313,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Connect the database to the API",
+      "referenceTranscript": "Connect the database to the API",
+      "speechTiming": {
+        "startSeconds": 1.47,
+        "endSeconds": 3.89,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0019",
+      "caseId": "cmd-compound-003",
+      "file": "audio/rec-0019.wav",
+      "sha256": "3b29e7e001aed0557f9588788ae515b0522c341ad43ba28cb1c9b1158042aaf7",
+      "durationSeconds": 6.034625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Rename Frontend to Web App and color it green",
+      "referenceTranscript": "Rename Frontend to Web App and color it green",
+      "speechTiming": {
+        "startSeconds": 1.3,
+        "endSeconds": 5.17,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0020",
+      "caseId": "cmd-concurrent_edit-002",
+      "file": "audio/rec-0020.wav",
+      "sha256": "ee02314b9cf9310ccb3a0026e88595ce0beb2dff9d53a4ca9691b15fc7478a80",
+      "durationSeconds": 3.901312,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Rename Frontend to Web App",
+      "referenceTranscript": "Rename Frontend to Web App",
+      "speechTiming": {
+        "startSeconds": 1.31,
+        "endSeconds": 3.4,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0021",
+      "caseId": "cmd-connection-002",
+      "file": "audio/rec-0021.wav",
+      "sha256": "2a18f7124478a559a36618c8942ea09ba90524dd596fd9696857707d0e858ea1",
+      "durationSeconds": 7.485313,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Connect frontend to gateway and gateway to auth service",
+      "referenceTranscript": "Connect frontend to gateway and gateway to auth service",
+      "speechTiming": {
+        "startSeconds": 1.31,
+        "endSeconds": 6.4,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0022",
+      "caseId": "cmd-correction-002",
+      "file": "audio/rec-0022.wav",
+      "sha256": "23b3de0a438d9a7c44b62f678d66da768c7d1e0477181b14dcccf562dc0d1c3d",
+      "durationSeconds": 4.072,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "No, use Redis instead",
+      "referenceTranscript": "No, use Redis instead",
+      "speechTiming": {
+        "startSeconds": 1.25,
+        "endSeconds": 3.57,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0023",
+      "caseId": "cmd-creation_multi-003",
+      "file": "audio/rec-0023.wav",
+      "sha256": "b96b20341ab698d76cd0dd4e424e15527ae790b3d8805ab05ac8d966d9997cb4",
+      "durationSeconds": 9.362625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Create front end API gateway, auth service, order service, and PostgreSQL database.",
+      "referenceTranscript": "Create front end API gateway, auth service, order service, and PostgreSQL database.",
+      "speechTiming": {
+        "startSeconds": 1.44,
+        "endSeconds": 8.39,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0024",
+      "caseId": "cmd-creation_simple-004",
+      "file": "audio/rec-0024.wav",
+      "sha256": "b73fe73a855ab2f41e6ac7dc0e72a6f741592f3bddd7dd19c555d83692dfb542",
+      "durationSeconds": 5.266625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Add a Redis cache for session storage",
+      "referenceTranscript": "Add a Redis cache for session storage",
+      "speechTiming": {
+        "startSeconds": 1.29,
+        "endSeconds": 4.48,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0025",
+      "caseId": "cmd-duplicate_delivery-003",
+      "file": "audio/rec-0025.wav",
+      "sha256": "b8cce6e53aa8449e2c1d9aee49671310c8b12027f6f548491c6104d222183a02",
+      "durationSeconds": 4.242625,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Add Redis",
+      "referenceTranscript": "add redis",
+      "speechTiming": {
+        "startSeconds": 1.74,
+        "endSeconds": 3.4,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0026",
+      "caseId": "cmd-duplicate_labels-003",
+      "file": "audio/rec-0026.wav",
+      "sha256": "040cf5fdd1e2e1cfccaee1ca749e5a2401dcb71a0a264c0e598fdf419aac2a8b",
+      "durationSeconds": 5.608,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Make the Authentication Services connected to Redis orange",
+      "referenceTranscript": "Make the Authentication Services connected to Redis orange",
+      "speechTiming": {
+        "startSeconds": 1.32,
+        "endSeconds": 4.63,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0027",
+      "caseId": "cmd-fragment-002",
+      "file": "audio/rec-0027.wav",
+      "sha256": "fb3fd3fd790593ab1148dbc3c3e56a070f79f123deba212bb5ef1a0e7dac3403",
+      "durationSeconds": 2.621313,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Move the",
+      "referenceTranscript": "move the",
+      "speechTiming": {
+        "startSeconds": 1.24,
+        "endSeconds": 2.12,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0028",
+      "caseId": "cmd-nested_containers-003",
+      "file": "audio/rec-0028.wav",
+      "sha256": "7cccdf20764844b123133b3fc8e652f3ad4308a6c87547e55e3ed32ffadbd264",
+      "durationSeconds": 4.925313,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Take Backend container out of Platform",
+      "referenceTranscript": "Take Backend container out of Platform",
+      "speechTiming": {
+        "startSeconds": 1.51,
+        "endSeconds": 4.43,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0029",
+      "caseId": "cmd-rename_style-003",
+      "file": "audio/rec-0029.wav",
+      "sha256": "a685351b0e4a5eb26e50f56fdf7e404326d91414204d3b8001b2f207f91ce14a",
+      "durationSeconds": 4.413312,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Make the API Gateway a diamond",
+      "referenceTranscript": "Make the API Gateway a diamond",
+      "speechTiming": {
+        "startSeconds": 1.51,
+        "endSeconds": 3.7,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    },
+    {
+      "id": "rec-0030",
+      "caseId": "cmd-review_design-002",
+      "file": "audio/rec-0030.wav",
+      "sha256": "dce21a1e2aefc9d5df00515826749501e6efb1f68ab71618cf65625ddbed90a0",
+      "durationSeconds": 4.328,
+      "audioFormat": {
+        "container": "wav",
+        "sampleRateHz": 16000,
+        "channels": 1,
+        "sampleFormat": "pcm_s16le"
+      },
+      "promptText": "Make this diagram easier to read",
+      "referenceTranscript": "Make this diagram easier to read",
+      "speechTiming": {
+        "startSeconds": 1.36,
+        "endSeconds": 3.75,
+        "reviewedByHuman": true
+      },
+      "freeSpeech": false,
+      "noiseCondition": "unknown",
+      "snrDb": null,
+      "microphone": {
+        "type": "unknown",
+        "model": "unknown"
+      },
+      "speaker": {
+        "speakerId": "spk-001",
+        "accentGroup": "undisclosed",
+        "nativeLanguages": [
+          "undisclosed"
+        ],
+        "ageBand": "undisclosed"
+      },
+      "consent": {
+        "speakerConsentGiven": true,
+        "consentVersion": "recorder-checkbox-v1",
+        "consentDate": "2026-12-19",
+        "allowedUses": [
+          "internal_evaluation"
+        ],
+        "withdrawn": false
+      },
+      "recordedAt": "2026-12-19",
+      "notes": "Evaluation copy: peak normalized to -9 dBFS and 0.5 s digital silence added at each end; original stored locally."
+    }
+  ]
+}

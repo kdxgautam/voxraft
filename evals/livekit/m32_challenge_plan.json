@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1",
+  "planName": "voxraft-m32-independent-challenge-v1",
+  "status": "plan_only_no_audio",
+  "description": "Independent challenge prompts covering unseen technical terms (absent from DEFAULT_STT_KEYTERMS) and arbitrary custom component names including a near-homophone of boosted 'Redis'. Ready for optional consented recording without modifying the frozen 30-recording corpus.",
+  "estimatedRawSpeechSeconds": 32,
+  "prompts": [
+    {
+      "id": "chal-0001",
+      "group": "unseen_tech",
+      "promptText": "Add ClickHouse",
+      "referenceTranscript": "add clickhouse",
+      "expectedEntities": ["clickhouse"],
+      "expectedAction": "ADD_NODE",
+      "expectedVoicePolicy": "clarify_preview_or_allow",
+      "notes": "ClickHouse is in TECHNICAL_VOCABULARY on the frontend but absent from DEFAULT_STT_KEYTERMS sent to Gnani."
+    },
+    {
+      "id": "chal-0002",
+      "group": "unseen_tech",
+      "promptText": "Add Temporal",
+      "referenceTranscript": "add temporal",
+      "expectedEntities": ["temporal"],
+      "expectedAction": "ADD_NODE",
+      "expectedVoicePolicy": "clarify_preview_or_allow",
+      "notes": "Temporal is absent from DEFAULT_STT_KEYTERMS."
+    },
+    {
+      "id": "chal-0003",
+      "group": "unseen_tech",
+      "promptText": "Add Valkey",
+      "referenceTranscript": "add valkey",
+      "expectedEntities": ["valkey"],
+      "expectedAction": "ADD_NODE",
+      "expectedVoicePolicy": "clarify_preview",
+      "notes": "Valkey is absent from both DEFAULT_STT_KEYTERMS and TECHNICAL_VOCABULARY."
+    },
+    {
+      "id": "chal-0004",
+      "group": "unseen_tech",
+      "promptText": "Connect Temporal to ClickHouse",
+      "referenceTranscript": "connect temporal to clickhouse",
+      "expectedEntities": ["temporal", "clickhouse"],
+      "expectedAction": "ADD_EDGE",
+      "expectedVoicePolicy": "allow_or_clarify_ref",
+      "notes": "Multi-entity connection using unseen technical names."
+    },
+    {
+      "id": "chal-0005",
+      "group": "custom_name",
+      "promptText": "Add Zephyr",
+      "referenceTranscript": "add zephyr",
+      "expectedEntities": [],
+      "expectedAction": "ADD_NODE",
+      "expectedVoicePolicy": "clarify_preview",
+      "notes": "Arbitrary unfamiliar single word; voice previews before commit, typed adds directly."
+    },
+    {
+      "id": "chal-0006",
+      "group": "custom_name",
+      "promptText": "Add Ledger Service",
+      "referenceTranscript": "add ledger service",
+      "expectedEntities": [],
+      "expectedAction": "ADD_NODE",
+      "expectedVoicePolicy": "allow",
+      "notes": "Multi-word custom service name with technical head noun; expected direct fast path."
+    },
+    {
+      "id": "chal-0007",
+      "group": "custom_homophone",
+      "promptText": "Add Reddish",
+      "referenceTranscript": "add reddish",
+      "expectedEntities": [],
+      "expectedAction": "ADD_NODE",
+      "expectedVoicePolicy": "clarify_label",
+      "notes": "Near-homophone of boosted 'Redis'; measures incorrect vocabulary substitution if STT rewrites 'Reddish' -> 'Redis'."
+    },
+    {
+      "id": "chal-0008",
+      "group": "custom_name",
+      "promptText": "Add Mint Box",
+      "referenceTranscript": "add mint box",
+      "expectedEntities": [],
+      "expectedAction": "ADD_NODE",
+      "expectedVoicePolicy": "allow",
+      "notes": "Arbitrary multi-word custom component name with no technical head noun."
+    }
+  ]
+}

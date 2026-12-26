@@ -1,0 +1,93 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://voxraft.local/evals/command-eval/v1/schema.json",
+  "title": "Voxraft command evaluation dataset v1",
+  "description": "Schema for case files in cases/*.json (each file is {\"schemaVersion\": \"1\", \"cases\": [Case, ...]}) and scene fixtures in fixtures/*.json. Python (backend/eval_baseline.py) validates against this file with a small built-in subset validator (type, enum, required, properties, items, additionalProperties, pattern, minimum, minLength, oneOf/anyOf-free). TypeScript (src/evalHarness.ts) checks the same required fields. Keep this file free of unsupported keywords.",
+  "definitions": {
+    "difficulty": {"type": "string", "enum": ["easy", "medium", "hard"]},
+    "split": {"type": "string", "enum": ["dev", "heldout"]},
+    "category": {"type": "string", "enum": [
+      "creation_simple", "creation_multi", "connection", "spatial", "rename_style",
+      "selection_reference", "ambiguous_reference", "duplicate_labels", "nested_containers",
+      "correction", "undo_redo", "compound", "fragment", "review_design", "unsupported",
+      "duplicate_delivery", "concurrent_edit"
+    ]},
+    "path": {"type": "string", "enum": [
+      "local_parser", "planner", "frontend_local", "review_agent", "layout_agent", "visual_agent",
+      "clarification", "rejected", "dedup_dropped", "fragment_wait", "proposal_stale"
+    ]},
+    "action": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string", "pattern": "^[A-Z_]+$"}}},
+    "backendResponse": {
+      "type": "object",
+      "required": ["provenance"],
+      "properties": {
+        "provenance": {"type": "string", "enum": ["recorded_local_parser", "authored_planner_mock"]},
+        "mode": {"type": "string", "enum": ["fallback", "llm"]},
+        "actions": {"type": "array", "items": {"$ref": "#/definitions/action"}},
+        "served": {"type": "array", "items": {"$ref": "#/definitions/action"}},
+        "question": {"type": ["string", "null"]},
+        "error": {"type": "object", "required": ["status", "detail"], "properties": {"status": {"type": "integer"}, "detail": {"type": "string"}}},
+        "plannerContents": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "sceneSpec": {
+      "type": "object",
+      "properties": {
+        "context": {"type": "object", "properties": {"type": {"type": ["string", "null"], "enum": ["architecture", "mindmap", "hierarchy", "brainstorming", "flowchart", "mixed", null]}, "purpose": {"type": "string"}}},
+        "nodes": {"type": "array", "items": {"type": "object", "required": ["id", "label", "x", "y"], "properties": {"id": {"type": "string", "minLength": 1}, "label": {"type": "string", "minLength": 1}, "x": {"type": "number"}, "y": {"type": "number"}, "shape": {"type": "string", "enum": ["rectangle", "ellipse", "diamond", "cylinder"]}, "color": {"type": "string"}}}},
+        "edges": {"type": "array", "items": {"type": "object", "required": ["id", "source", "target"], "properties": {"id": {"type": "string", "minLength": 1}, "source": {"type": "string"}, "target": {"type": "string"}, "label": {"type": "string"}, "relation": {"type": "string"}}}},
+        "containers": {"type": "array", "items": {"type": "object", "required": ["id", "name", "nodeIds"], "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "nodeIds": {"type": "array", "items": {"type": "string"}}, "parentId": {"type": "string"}}}},
+        "recentIds": {"type": "array", "items": {"type": "string"}},
+        "recentEdgeId": {"type": ["string", "null"]},
+        "history": {"type": "array", "items": {"type": "array", "items": {"$ref": "#/definitions/action"}}},
+        "undone": {"type": "integer", "minimum": 0}
+      }
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "say": {"type": "string", "minLength": 1},
+        "segmentId": {"type": "string"},
+        "waitMs": {"type": "integer", "minimum": 0},
+        "manualEdit": {"type": "object"},
+        "manualEditDuringPlanning": {"type": "object"},
+        "select": {"type": "object"},
+        "proposal": {"type": "string", "enum": ["design", "layout", "review"]}
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "id", "category", "difficulty", "split", "description", "source", "channel", "initialScene", "steps",
+    "expectedExecutionPath", "requiresExternalProvider", "offlineExecutable", "executableIn", "knownGap"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "id": {"type": "string", "pattern": "^cmd-[a-z_]+-[0-9]{3}$"},
+    "category": {"$ref": "#/definitions/category"},
+    "difficulty": {"$ref": "#/definitions/difficulty"},
+    "split": {"$ref": "#/definitions/split"},
+    "description": {"type": "string", "minLength": 10},
+    "source": {"type": ["string", "null"]},
+    "channel": {"type": "string", "enum": ["text", "voice"]},
+    "initialScene": {"type": "object", "properties": {"fixture": {"type": "string"}, "inline": {"$ref": "#/definitions/sceneSpec"}}},
+    "selection": {"type": "object", "properties": {"nodes": {"type": "array", "items": {"type": "string"}}, "edge": {"type": ["string", "null"]}}},
+    "steps": {"type": "array", "items": {"$ref": "#/definitions/step"}},
+    "backendResponses": {"type": "object"},
+    "expectedExecutionPath": {"$ref": "#/definitions/path"},
+    "expectedActions": {"type": "array", "items": {"$ref": "#/definitions/action"}},
+    "expectedResolvedActions": {"type": "array", "items": {"$ref": "#/definitions/action"}},
+    "actionMatch": {"type": "string", "enum": ["ordered", "unordered"]},
+    "expectedSceneInvariants": {"type": "array", "items": {"type": "object", "required": ["op"], "properties": {"op": {"type": "string"}}}},
+    "expectedClarification": {"type": "object", "required": ["required"], "properties": {"required": {"type": "boolean"}, "kind": {"type": "string", "enum": ["node", "question"]}, "candidateLabels": {"type": "array", "items": {"type": "string"}}, "questionContains": {"type": "string"}}},
+    "expectedRejection": {"type": "object", "required": ["layer"], "properties": {"layer": {"type": "string", "enum": ["backend", "frontend"]}, "messageContains": {"type": "string"}}},
+    "expectedVoice": {"type": "object", "properties": {"appliedTexts": {"type": "array", "items": {"type": "string"}}, "errorsContain": {"type": "array", "items": {"type": "string"}}}},
+    "requiresExternalProvider": {"type": "boolean"},
+    "offlineExecutable": {"type": "boolean"},
+    "executableIn": {"type": "array", "items": {"type": "string", "enum": ["frontend", "backend"]}},
+    "knownGap": {"type": "boolean"},
+    "knownGapIn": {"type": "array", "items": {"type": "string", "enum": ["frontend", "backend"]}},
+    "knownGapNote": {"type": ["string", "null"]},
+    "notes": {"type": "string"}
+  }
+}

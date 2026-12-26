@@ -61,7 +61,7 @@ export function newId():string {
   else for (let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
   return Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
 }
-const norm = (s:string) => s.toLowerCase().replace(/\bfront[\s-]?end\b/g,'frontend').replace(/^(the|a|an)\s+/,'').replace(/\s+(node|service|server|block|component)$/,'').trim();
+const norm = (s:string) => s.toLowerCase().replace(/\bfront[\s-]?end\b/g,'frontend').replace(/^(the|a|an)\s+/,'').replace(/[.,!?]+$/,'').replace(/\s+(node|service|server|block|component)$/,'').replace(/[.,!?]+$/,'').trim();
 const colorMap:Record<string,string> = {orange:'#f59e0b',blue:'#3b82f6',green:'#10b981',red:'#ef4444',purple:'#8b5cf6',pink:'#ec4899',yellow:'#eab308',gray:'#64748b',grey:'#64748b'};
 export const nodeColor = (s?:string) => colorMap[s?.toLowerCase() || ''] || (s?.startsWith('#') ? s : '#6366f1');
 export class SceneError extends Error { actions?:Action[];constructor(message:string, public clarification=false, public reference?:string, public candidateIds:string[]=[]){super(message);} }
@@ -137,7 +137,7 @@ function assertCanNest(scene:Snapshot,child:Container,parent:Container){
   let ancestor:Container|undefined=parent;
   while(ancestor){if(ancestor.id===child.id)throw new SceneError('Nesting would create a container cycle.');ancestor=scene.containers?.find(item=>item.id===ancestor?.parentId);}
 }
-const selectedWord=(value:string)=>/^(?:the )?(?:this|that|it|this one|that one|this node|that node|selected|selected node)$/i.test(value.trim());
+const selectedWord=(value:string)=>/^(?:the )?(?:this|that|it|this one|that one|this node|that node|selected|selected node)$/i.test(value.trim().replace(/[.,!?]+$/,''));
 export function bindSelection(input:unknown,selectedId:string|null):Action[]{
   const actions=z.array(actionSchema).min(1).parse(input);
   if(!selectedId)return actions;

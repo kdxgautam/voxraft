@@ -1,0 +1,65 @@
+{
+  "name": "arch-containers",
+  "description": "Architecture canvas with nested containers: Platform (API Gateway) contains Backend (Auth Service, Order Service); PostgreSQL is outside any container.",
+  "context": {
+    "type": "architecture",
+    "purpose": ""
+  },
+  "nodes": [
+    {
+      "id": "gateway",
+      "label": "API Gateway",
+      "x": 80,
+      "y": 100
+    },
+    {
+      "id": "auth",
+      "label": "Auth Service",
+      "x": 390,
+      "y": 100
+    },
+    {
+      "id": "orders",
+      "label": "Order Service",
+      "x": 700,
+      "y": 100
+    },
+    {
+      "id": "pg",
+      "label": "PostgreSQL",
+      "x": 1010,
+      "y": 100,
+      "shape": "cylinder"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "gateway",
+      "target": "auth"
+    },
+    {
+      "id": "e2",
+      "source": "gateway",
+      "target": "orders"
+    }
+  ],
+  "containers": [
+    {
+      "id": "platform",
+      "name": "Platform",
+      "nodeIds": [
+        "gateway"
+      ]
+    },
+    {
+      "id": "backend",
+      "name": "Backend",
+      "nodeIds": [
+        "auth",
+        "orders"
+      ],
+      "parentId": "platform"
+    }
+  ]
+}
