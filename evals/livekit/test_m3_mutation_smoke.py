@@ -110,6 +110,10 @@ def test_missing_approval_marker_exits_before_touching_config_or_network():
     assert 'approval marker' in (proc.stdout + proc.stderr).lower()
 
 
+_AUDIO_PRESENT = (ROOT / 'evals' / 'audio-corpus' / 'audio' / 'rec-0004.wav').exists()
+
+
+@pytest.mark.skipif(not _AUDIO_PRESENT, reason='local gitignored WAV corpus not present')
 def test_verify_manifest_clips_validates_real_five_smoke_clips():
     rows, total = MODULE.verify_manifest_clips(
         ROOT / 'evals/audio-corpus/manifest.json',

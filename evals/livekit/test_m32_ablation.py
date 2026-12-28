@@ -21,8 +21,10 @@ def _load(name: str, filename: str):
 
 PLAN = _load('m32_ablation_plan', 'm32_ablation_plan.py')
 SCORER = _load('m32_scorer', 'm32_scorer.py')
+_AUDIO_PRESENT = (ROOT / 'evals' / 'audio-corpus' / 'audio' / 'rec-0004.wav').exists()
 
 
+@pytest.mark.skipif(not _AUDIO_PRESENT, reason='local gitignored WAV corpus not present')
 def test_prepare_ablation_plan_validates_all_30_recordings_and_partitions():
     plan = PLAN.prepare_ablation_plan()
     assert plan['status'] == 'ready_offline_only'
@@ -89,6 +91,7 @@ def test_detect_vocab_substitutions_flags_boosted_over_biasing_only():
     assert any(item['substitutedTerm'] == 'Auth Service' for item in multi)
 
 
+@pytest.mark.skipif(not _AUDIO_PRESENT, reason='local gitignored WAV corpus not present')
 def test_score_ablation_arm_and_compare_arms_separates_partitions_and_fragment_drop():
     plan = PLAN.prepare_ablation_plan()
     manifest_rows = {
@@ -142,6 +145,7 @@ def test_score_ablation_arm_and_compare_arms_separates_partitions_and_fragment_d
     assert comp['unseen_corpus']['delta_C_minus_B']['vocabSubstitutionCount'] == 1
 
 
+@pytest.mark.skipif(not _AUDIO_PRESENT, reason='local gitignored WAV corpus not present')
 def test_summarize_with_annotations_preserves_frozen_and_computes_adjusted():
     import hashlib
     manifest_path = ROOT / 'evals/audio-corpus/manifest.json'

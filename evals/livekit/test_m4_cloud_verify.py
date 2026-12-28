@@ -13,7 +13,10 @@ if str(HERE) not in sys.path:
 
 import m4_cloud_verify as mod  # noqa: E402
 
+_AUDIO_PRESENT = (HERE.parents[1] / 'evals' / 'audio-corpus' / 'audio' / 'rec-0022.wav').exists()
 
+
+@pytest.mark.skipif(not _AUDIO_PRESENT, reason='local gitignored WAV corpus not present')
 def test_build_paired_audio_is_deterministic_and_within_cap(tmp_path):
     first = mod.build_paired_audio(out_dir=tmp_path / 'run1')
     second = mod.build_paired_audio(out_dir=tmp_path / 'run2')
@@ -41,6 +44,7 @@ def test_sanitize_text_scrubs_jwts_and_secrets():
     assert '[secret-redacted]' in scrubbed
 
 
+@pytest.mark.skipif(not _AUDIO_PRESENT, reason='local gitignored WAV corpus not present')
 def test_score_m4_arm_computes_latencies_splits_and_checks(tmp_path):
     meta = mod.build_paired_audio(out_dir=tmp_path / 'audio')
     p0 = 10000.0
@@ -127,6 +131,7 @@ def test_score_m4_arm_computes_latencies_splits_and_checks(tmp_path):
     assert json.loads(json.dumps(report))['arm'] == 'adaptive'
 
 
+@pytest.mark.skipif(not _AUDIO_PRESENT, reason='local gitignored WAV corpus not present')
 def test_assign_to_windows_handles_late_turn_1_without_misbucketing(tmp_path):
     meta = mod.build_paired_audio(out_dir=tmp_path / 'late')
     p0 = 5000.0

@@ -178,7 +178,8 @@ def test_audio_corpus_manifest_and_isolated_empty_fixture(tmp_path):
     template = json.loads((eb.AUDIO_DIR / 'manifest.template.json').read_text())
     assert eb.validate_schema(template, schema, schema) == []
     assert template['status'] == 'template'
-    assert eb.audio_check(eb.AUDIO_DIR / 'manifest.json') == []
+    if (eb.AUDIO_DIR / 'audio' / 'rec-0001.wav').exists():
+        assert eb.audio_check(eb.AUDIO_DIR / 'manifest.json') == []
     empty = {**manifest, 'status': 'empty', 'recordings': []}
     empty_path = tmp_path / 'manifest.json'
     empty_path.write_text(json.dumps(empty))
