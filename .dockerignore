@@ -18,3 +18,5 @@ output
 voice_agent
 evals
 backend/data
+.neon
+tmp

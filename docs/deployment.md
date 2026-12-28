@@ -1,115 +1,117 @@
-# Deploy Voxraft to Google Cloud Run
+# Deploy Voxraft (M7 Production Guide)
 
-The production container serves the built React app and FastAPI from one HTTPS origin. Browser calls to `/api/plan`, `/api/transcribe`, and `/api/voice/stream` therefore work without a separate frontend deployment or cross-origin authentication. FFmpeg is included for recorded-audio transcription.
+Voxraft runs as **two separate server processes**:
 
-**Current status:** Google Cloud Run is the production target, but no production host is currently configured. Pushes and pull requests run the frontend and backend checks and verify the production container build.
+1. **FastAPI + static React frontend (`Dockerfile`)** on **Google Cloud Run** (`asia-south1`, HTTPS single origin, scale-to-zero). Serves `/api/plan`, `/api/transcribe`, `/api/voice/stream` (legacy fallback), `/api/voice/sessions` (LiveKit), `/api/health`, `/api/ready`, and the compiled React SPA. FFmpeg is included for recorded-audio transcription.
+2. **LiveKit voice worker (`voice_agent/Dockerfile`)** on **LiveKit Cloud Agents** *(recommended)* so the worker runs co-located with the LiveKit SFU (eliminating the local-network v1/v0 signaling timeout retries observed in M4/M5 Cloud verification). Alternative options: Cloud Run Worker Pool or small VM/Fly.io (see [readiness.md](livekit/readiness.md)).
 
-## Production architecture
+**Current status:** Deployment preparation, container builds, security hardening, CI gates, and operations runbook ([livekit/runbook.md](livekit/runbook.md)) are complete. **No production host has been provisioned yet.**
 
-- Cloud Run builds the root `Dockerfile` from the GitHub repository and serves the app publicly.
-- Secret Manager provides provider credentials, database URLs, and the session-signing key.
-- Neon Postgres remains the account and diagram store. Use its pooled URL for application traffic and direct URL for schema setup.
-- Cloud Build deploys only when its manual trigger is run after GitHub CI passes.
+---
 
-Local SQLite is suitable for development only. Cloud Run's filesystem is ephemeral and must not hold production account data.
+## 1. Measured Container Footprint (Local Docker Verification)
 
-## One-time Google Cloud setup
+| Image | Build Context | Image Size | Non-root UID | Idle Memory (RSS) | Sizing Recommendation |
+| --- | --- | ---: | ---: | ---: | --- |
+| `voxraft-app` | Root `Dockerfile` | **`729 MB`** | `10001` | **`68.96 MiB`** | `512 MiB` min (`~325 MiB` peak with `VOXRAFT_ARGON2_CONCURRENCY=4`) or `1 GiB` for extra margin |
+| `voxraft-worker` | `voice_agent/Dockerfile` | **`561 MB`** | `10001` | **`132.5 MiB`** | `512 MiB–1 GiB` per worker process (`VOXRAFT_WORKER_IDLE_PROCESSES=0` default) |
+
+Local SQLite is for development only. Production refuses to boot without `DATABASE_URL`, `AUTH_SECRET_KEY`, or if `GNANI_MOCK_TRANSCRIPT` or wildcard `FORWARDED_ALLOW_IPS` is set.
+
+---
+
+## 2. One-Time Google Cloud & Secret Manager Setup
 
 In project `voxraft-production`:
 
-1. Enable the Cloud Run Admin, Cloud Build, Artifact Registry, and Secret Manager APIs.
+1. Enable Cloud Run Admin, Cloud Build, Artifact Registry, and Secret Manager APIs.
 2. Create service account `voxraft-runner` without a downloaded key.
-3. Give that service account **Secret Manager Secret Accessor** on these individual secrets:
-   - `AUTH_SECRET_KEY`
-   - `DATABASE_URL`
-   - `DATABASE_URL_UNPOOLED`
+3. Grant **Secret Manager Secret Accessor** on pinned numeric versions of:
+   - `AUTH_SECRET_KEY` (≥ 32 chars)
+   - `DATABASE_URL` (Neon pooled URL for app traffic)
+   - `DATABASE_URL_UNPOOLED` (Neon direct URL for schema init with advisory locks)
    - `GNANI_API_KEY`
    - `OPENAI_API_KEY`
-4. In Cloud Run, choose **Deploy container** and connect `kdxgautam/voxraft` through Cloud Build.
-5. Select branch `^main$` and build `/Dockerfile` for the initial revision.
-6. After the initial deployment, open **Cloud Build → Triggers**, edit the generated trigger, and change its event to **Manual invocation**.
+   - `LIVEKIT_URL` (`wss://<project>.livekit.cloud`)
+   - `LIVEKIT_API_KEY`
+   - `LIVEKIT_API_SECRET` (≥ 32 chars; shared with worker)
+4. Connect `kdxgautam/voxraft` through Cloud Build, branch `^main$`, building `/Dockerfile`, and switch the generated trigger to **Manual invocation** so releases only run after GitHub CI passes.
 
-Do not store provider keys in Git, ordinary environment variables, or variables prefixed with `VITE_`. Leave `GNANI_MOCK_TRANSCRIPT` unset in production.
+Never store provider keys in Git, ordinary environment variables, or `VITE_`-prefixed variables. Leave `GNANI_MOCK_TRANSCRIPT` **unset** in production.
 
-## Cloud Run service settings
+---
 
-Create service `voxraft` in `asia-south1` with public unauthenticated access and request-based billing.
+## 3. Cloud Run Service Settings (FastAPI + Frontend)
+
+Service `voxraft` in `asia-south1`, public unauthenticated HTTPS access, request-based billing:
 
 | Setting | Value |
 | --- | --- |
 | Runtime service account | `voxraft-runner` |
-| Container port | `8080` |
+| Container port | `8080` *(image defaults to `PORT=8000` locally and honors injected `PORT` on Cloud Run)* |
 | CPU | `1` |
-| Memory | `512 MiB` |
+| Memory | `512 MiB` (minimum; `1 GiB` recommended if expecting concurrent bursts) |
 | Request timeout | `360 seconds` |
 | Maximum concurrency | `40` |
-| Minimum instances | `0` |
-| Maximum instances | `2` |
-| Session affinity | Enabled |
+| Minimum / Maximum instances | `0` / `2` |
+| Session affinity | Enabled (best effort for legacy WS fallback) |
 
-Add ordinary environment variables:
+Ordinary environment variables:
 
-| Variable | Value |
+| Variable | Recommended Value |
 | --- | --- |
-| `FORWARDED_ALLOW_IPS` | Explicit trusted ingress IPs only, after verifying header sanitization. Wildcard trust blocks startup. |
+| `FORWARDED_ALLOW_IPS` | Explicit trusted ingress IPs only (wildcards block startup) |
+| `VOICE_ALLOWED_ORIGINS` | Exact `https://…run.app` origin (comma-separated, no trailing slash) |
+| `VOXRAFT_VOICE_TRANSPORT` | `livekit` *(keep `legacy` ready for instant 1-env-var rollback during release 1)* |
+| `VOXRAFT_SPEECH_MODE` | `gnani` *(must match worker)* |
+| `VOXRAFT_LIVEKIT_MUTATIONS` | `1` *(must match worker)* |
+| `VOXRAFT_LIVEKIT_POOL_HTTP` | `1` |
+| `VOXRAFT_LIVEKIT_FORCE_IPV4` | `1` |
+| `VOXRAFT_LIVEKIT_API_TIMEOUT_SECONDS` | `12.0` |
+| `VOXRAFT_LIVEKIT_CLEANUP_ATTEMPTS` | `3` |
+| `VOXRAFT_LIVEKIT_CLEANUP_BACKOFF_MS` | `250` |
+| `VOXRAFT_ARGON2_CONCURRENCY` | `4` *(bounds concurrent Argon2id hashes inside container memory)* |
 | `GNANI_LANGUAGE` | `en-IN` |
-| `GNANI_MODEL` | `prisma-v3.0` |
-| `GNANI_STREAM_MODEL` | `prisma-v3.0` |
+| `GNANI_MODEL` / `GNANI_STREAM_MODEL` | `prisma-v3.0` |
 
-Expose each Secret Manager secret under the environment variable with the same name. Pin an enabled numeric secret version so a rotation requires an explicit revision.
+See [voice_agent/README.md](../voice_agent/README.md) and [livekit/runbook.md](livekit/runbook.md) for the LiveKit worker deployment environment and staged cutover order.
 
-After the first deployment, copy the exact `https://…run.app` service URL, add it as `VOICE_ALLOWED_ORIGINS` without a trailing slash, and deploy a new revision. Add a custom HTTPS origin to the same comma-separated variable when a custom domain is introduced.
+---
 
-## CI and releases
+## 4. Quotas, Limits & Security Defaults (`REL-07`)
 
-GitHub Actions runs three checks on pull requests and pushes to `main`:
+- **Body size limits (enforced before parsing):** `3.5 MB` general `/api/`, `16 KB` public auth & `/api/voice/*`, `16 MB` authenticated `/api/transcribe`.
+- **Auth & session caps:** `10` active sessions per user (oldest pruned); `sign-up` `5/hr` per IP & `100/hr` global; `sign-in` `10/5 min` per `(email, ip)`, `30/5 min` per IP, `300/5 min` global; `change-password` `10/5 min` per user & `20/5 min` per IP.
+- **Diagrams & sharing:** **`10` diagrams per account** (`PROJECT_LIMIT = 10`, serialized with `SELECT ... FOR UPDATE` on PostgreSQL); share links rate-limited (`120/5 min` per IP) with `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`.
+- **AI & planner quotas (global checked first):** `20/day` & `60/hr` per account; `200/day` & `300/hr` global. Local deterministic parser commands do not consume AI quota (only `600/hr` diagram command limit).
+- **Voice quotas (shared across LiveKit and legacy WS):** **`5` starts/day**, **`10` starts/hr**, **`2` concurrent slots**, **`180 s` (`3 min`) max per session** (`VOICE_SESSION_SECONDS = 180`), `60/hr` global.
+- **REST transcription:** `60/hr` per account, `300/hr` global.
+- **Security headers & logging:** `HSTS` (HTTPS), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, hardened CSP (`base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'`), `X-Request-Id`, and redacted JSON error logs on `401/403/413/429/5xx`. Production rejects `http://localhost:5173` CORS/Origin writes and refuses `GNANI_MOCK_TRANSCRIPT`.
 
-- **Frontend checks** install locked npm dependencies, typecheck, test, and build.
-- **Backend checks** install locked Python dependencies and run pytest on Python 3.12, matching production.
-- **Container build** builds the production Dockerfile, starts the image, and probes `/api/health`.
+---
 
-Protect `main` with a GitHub ruleset that requires all three checks. To release, wait for the checks to pass, open **Cloud Build → Triggers**, select the manual Voxraft trigger, click **Run**, and deploy the accepted `main` commit. Cloud Build must not deploy automatically on every push because its trigger does not wait for GitHub Actions.
+## 5. CI, Supply Chain & Release Flow
 
-The API returns HTTP 429 when an account exceeds 60 AI feature requests, 600 diagram commands, or 60 REST transcriptions per hour. Local parser commands count only toward the diagram command limit. Voice is limited to 10 starts per account per hour, two concurrent sessions, and three minutes per session. Daily account caps of 20 AI requests and five voice starts, global limits and account sign-up limits also apply. An account can hold up to 10 diagrams. Requests over 3.5 MB are rejected before parsing (16 MB for audio uploads). Set spending limits in the OpenAI and Gnani provider accounts as a second cap on charges.
+GitHub Actions (`.github/workflows/ci.yml`) runs **4 required jobs** on every push/PR to `main`, plus weekly **Dependabot** updates (`.github/dependabot.yml`) across `npm`, `uv` (`backend` & `voice_agent`), `docker` (`/` & `/voice_agent`), and `github-actions`:
 
-## Local production check
+1. **Frontend checks:** `npm ci`, `typecheck`, `test`, `build`.
+2. **Backend checks:** frozen `uv` backend + `evals/livekit` pytest, frozen dataset integrity (`freeze.py`, `eval_baseline.py validate`), isolated `voice_agent` pytest, cross-env dispatch verification, and repo secret pattern scan.
+3. **PostgreSQL 16 integration:** live `postgres:16-alpine` service container running `tests/test_postgres_integration.py` (schema, `BIGINT`, advisory locks, partial unique index, concurrent `PROJECT_LIMIT`, `SEC-06`, M5.2 cleanup reconciliation).
+4. **Container build:** builds root `Dockerfile` (probing `/api/health` + `/api/ready`) and `voice_agent/Dockerfile` (verifying imports & defaults).
 
-From the repository root:
+---
+
+## 6. Local Production Container Check
 
 ```bash
-docker build -t voxraft .
+docker build -t voxraft-app .
 docker run --rm -p 127.0.0.1:8000:8000 \
-  --env-file .env.local \
-  --env-file backend/.env \
+  -e VOXRAFT_ENV=development \
   -e AUTH_SECRET_KEY=replace-with-a-random-secret-at-least-32-characters \
-  -e VOICE_ALLOWED_ORIGINS=http://localhost:8000 \
-  voxraft
+  voxraft-app
 ```
 
-Open `http://localhost:8000`. `GET /api/health` should return `{"status":"ok"}`. This endpoint checks that the application is running; it does not test provider credentials or spend API credits.
+- `GET http://127.0.0.1:8000/api/health` → `{"status":"ok"}`
+- `GET http://127.0.0.1:8000/api/ready` → `{"status":"ok","database":"sqlite","voiceTransport":"legacy"}` (returns `postgres` + `livekit` in production; `503` if DB is unreachable).
 
-## Deployment acceptance
-
-- The HTTPS app opens and `/api/health` returns `{"status":"ok"}`.
-- `/pcm-worklet.js` loads successfully.
-- Sign up, sign out, sign in, password change, account project restore, and text creation work.
-- Connection, undo, save/import, and reload work.
-- A real voice session reaches **Listening** and transcribes one new spoken command.
-- The transcript produces one diagram edit, and the session stops cleanly.
-- A second browser signed in to the same account loads the same project list from Neon.
-- Cloud Run logs contain no startup, secret-access, or database errors.
-
-Use **Save** to retain a portable project copy in addition to the Neon account copy.
-
-## Troubleshooting
-
-| Symptom | Check |
-| --- | --- |
-| Cloud Build fails | Open **Cloud Build → History** and verify the build identity can build the Dockerfile and write to Artifact Registry. |
-| Cloud Run returns 403 | Confirm unauthenticated invocation is enabled and `allUsers` has **Cloud Run Invoker**. |
-| Revision does not become ready | Check Cloud Run logs, container port `8080`, service account selection, and secret access. |
-| Voice immediately switches to REST | Check `GNANI_API_KEY`, provider connectivity, and that `VOICE_ALLOWED_ORIGINS` exactly matches the Cloud Run URL. |
-| Microphone unavailable | Open the HTTPS app directly and allow browser microphone access. |
-| Planner failure | Check the configured planner credentials and quota. A configured planner failure is surfaced to avoid silently interpreting a command differently. |
-| REST transcription failure | Check Gnani credentials and model availability. The container already includes FFmpeg. |
-| Text works but speech never appears | Confirm the recording is real, `GNANI_MOCK_TRANSCRIPT` is unset, and the API key belongs to the intended Gnani account. |
+For cutover, rollback, drain behavior, secret rotation, and incident triage, follow [livekit/runbook.md](livekit/runbook.md).

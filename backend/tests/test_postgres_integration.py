@@ -229,3 +229,16 @@ def test_pg_project_limit_concurrent_and_bigint_columns(pg_env):
     with closing(auth.connect()) as db:
         actual = auth.execute(db, 'SELECT COUNT(*) AS n FROM diagram_projects WHERE user_id = ?', (uid,)).fetchone()['n']
     assert actual == auth.PROJECT_LIMIT
+
+
+def test_pg_concurrent_init_db_advisory_lock(pg_env):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bootstrap(_i: int) -> bool:
+        auth.init_db()
+        lk.init_sessions()
+        return True
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(bootstrap, range(4)))
+    assert results == [True, True, True, True]

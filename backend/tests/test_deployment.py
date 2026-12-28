@@ -23,7 +23,7 @@ with TestClient(app, base_url='https://testserver') as client:
     assert homepage.headers['x-content-type-options'] == 'nosniff'
     assert homepage.headers['referrer-policy'] == 'strict-origin-when-cross-origin'
     assert homepage.headers['permissions-policy'] == 'camera=(), geolocation=(), microphone=(self)'
-    assert homepage.headers['content-security-policy'] == "frame-ancestors 'none'"
+    assert homepage.headers['content-security-policy'] == "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"
     assert client.get('/pcm-worklet.js').text == '// audio worklet'
     assert client.get('/api/health').json() == {'status': 'ok'}
     response = client.post('/api/plan', json={'text': 'Add Redis'})

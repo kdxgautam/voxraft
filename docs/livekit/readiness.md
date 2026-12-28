@@ -19,7 +19,9 @@
 | **PostgreSQL compatibility** | **VERIFIED (live PG16)** | Passed `backend/tests/test_postgres_integration.py` (**3/3**, `7.27 s`) against isolated Docker `postgres:16-alpine`: schema + `livekit_open_project` partial unique index, `SEC-06` rate limits, project/share CRUD, voice quotas, and full M5.2 cleanup reconciliation. |
 | **AI planner evaluation & credentials** | **VERIFIED (`gpt-5.4-mini`)** | Live 26-case run succeeded (`24/36` req, `$0.020592 / $0.50`, `0` fast-path LLM calls, `0` invalid actions): **`heldout` `4/4` (`100%`)**, `0` incorrect mutations; **`dev` `16/22` (`72.73%`)** exact / `18/22` type match, `5/22` strict incorrect mutations (`2` semantically equivalent encodings, `3` genuine misses). |
 | **Startup & endpointing Cloud ABBA** | **VERIFIED (`PASS`)** | Proposal A: `roomProvisionMs` `8,028 ms` mean baseline → `2,773 ms` cold / `1,726 ms` warm (`−65%` to `−78%`); `disconnectToEndedPollMs` `6.0–9.8 s` → `4.0 s`. Proposal B: `4/4` accepted, `129.524 s` room (`≤ 300 s` reconciled & `≤ 150 s` historical), `105.44 / 120.0 s` audio, `final → turn` **`−566.5 ms` p50 (`−55.2%`)**, `speechEnd → canvasPaint` **`−272.7 ms` p50**, `0%` premature/merge. |
-| **Fail-closed production config** | **READY** | Refuses SQLite when `STATIC_DIR` or managed runtime (`K_SERVICE`) is set; rejects wildcard `FORWARDED_ALLOW_IPS`; validates LiveKit URL/key/secret, timeout/retry/backoff bounds, endpointing strategy, and `VOXRAFT_WORKER_SINGLE_PEER_CONNECTION`. |
+| **Fail-closed production config & readiness** | **READY** | Refuses SQLite when `STATIC_DIR` or `K_SERVICE` is set; refuses `GNANI_MOCK_TRANSCRIPT` in production; rejects wildcard `FORWARDED_ALLOW_IPS`; validates LiveKit, cleanup, endpointing, and `VOXRAFT_ARGON2_CONCURRENCY` (`1..16`). `GET /api/ready` verifies DB connectivity (`503` on failure). |
+| **M7 hardening (`SEC-07/08/09`, `REL-03/05/07`)** | **FIXED** | `MAX_SESSIONS_PER_USER=10` cap; share-link IP limit (`120/300 s`) + `private, no-store` + `noindex, nofollow`; prod strips `localhost:5173` CORS/Origin + hardened CSP; bounded Argon2id semaphore (`4`); PostgreSQL `pg_advisory_xact_lock` + incremental legacy migration; [deployment.md](../deployment.md) & `.env.example` reconciled. |
+| **Containers & supply chain (`REL-08`)** | **VERIFIED** | `voxraft-app:m7-local` **`729 MB`** (`68.96 MiB` idle RSS, UID `10001`); `voxraft-worker:m7-local` **`561 MB`** (`132.5 MiB` idle RSS, UID `10001`). Weekly `.github/dependabot.yml`, secret scan, PG16 job, and worker image build in `.github/workflows/ci.yml`. Operations runbook: [runbook.md](runbook.md). |
 
 ---
 
@@ -43,20 +45,12 @@ Estimates assume light-to-moderate early production usage (~100 voice sessions/m
 
 ## 3. Production Readiness Recommendation
 
-**Verdict: Conditional GO for M6 Release-Candidate Testing — NOT yet approved for public production rollout.**
+**Verdict: GO for M7 Production Cutover (Release Candidate Ready) — awaiting live provisioning approval.**
 
-What is **closed now**:
-- **M0–M5 local git checkpoint (`492a5a5`)** cleanly committed (`0` secrets/artifacts).
-- **M6 hardening complete** ([m6-hardening.md](m6-hardening.md)): `SEC-03`, `SEC-10` mock guard, `REL-06` (`BIGINT` + PG `FOR UPDATE` race fix), `REL-11` (`X-Request-Id` + redacted JSON error logs), `REL-08` CI `postgres:16-alpine` + freeze job, `C9` sentinel scan, offline `R5` 200-command load check, and `dev`-split planner prompt/harness updates (`before→left`/`after→right`, edge direction/arrowhead, `sceneEquivalent`, 2-step `intent_suggestion`).
-- `src/livekitSession.test.ts` deflaked (**20/20 parallel runs**, full Vitest **293/293 passed**).
-- Live PostgreSQL 16 integration verified (**4/4 passed** on isolated `postgres:16-alpine`, incl. `SEC-06`, partial unique index, `BIGINT` schema, concurrent `PROJECT_LIMIT=10`, and M5.2 cleanup reconciliation without emergency deletion).
-- **26-case live `gpt-5.4-mini` planner eval COMPLETE** (`24/36` req, `$0.020592 / $0.50`, `0` fast-path LLM calls, `0` invalid actions, `heldout` `4/4`).
-- **Proposal A startup & cleanup ABBA PASS** (`4/4` clean without emergency delete, `roomProvisionMs` `−65%` to `−78%`, `cleanup_deduplicated` verified live).
-- **Proposal B 4-room ABBA endpointing PASS** (`4/4` accepted, `16/16` actions, `129.524 s` room, `105.44 s` audio, `final → turn` `−566.5 ms` p50, `0%` premature/merge).
-- **N6 PASS** (`45.2 / 61.3 ms` vs historical `48.3 / 67.1 ms`), **`0` xfails**, **10** sanitized runs in local MLflow (`CLEAN`).
-- Legacy voice transport remains available as an immediate fallback.
+All M0–M7 offline, PostgreSQL 16, security, container-build, N6, live planner (`gpt-5.4-mini`), Proposal A, and Proposal B gates are **CLOSED** (`0` xfails, `8/8` Cloud rooms cleaned up without emergency deletion, legacy transport preserved as a 1-env-var rollback fallback). See [runbook.md](runbook.md) for staged cutover steps.
 
-What **remains before public production cutover**:
-1. **Proposal C — M5.3 8-prompt challenge set & multi-speaker audio** (pending consented recordings for [m32_challenge_plan.json](../../evals/livekit/m32_challenge_plan.json) + additional speakers).
-2. **Optional `dev`-only live planner re-check (approval required):** confirm the M6 prompt edits resolve `cmd-spatial-001` and `cmd-compound-001` (and test `cmd-compound-005` 2-step confirmation) within `≤ 24` requests / `≤ $0.05` (zero held-out tuning).
-3. **M7 deployment prep & production hosting:** deploy worker co-located on LiveKit Cloud Agents (to avoid local-network v1/v0 signaling timeout retries) with `VOXRAFT_LIVEKIT_POOL_HTTP=1`, `VOXRAFT_LIVEKIT_FORCE_IPV4=1`, and `VOXRAFT_ENDPOINT_STRATEGY=adaptive`; reconcile `docs/deployment.md` and add Dependabot/supply-chain scanners. *(No deployment performed; M7 not started.)*
+What remains **optional / non-blocking** before or after initial release:
+1. **Proposal C — M5.3 8-prompt challenge set & multi-speaker audio** (when consented recordings for [m32_challenge_plan.json](../../evals/livekit/m32_challenge_plan.json) are ready).
+2. **Optional `dev`-only live planner re-check** (approval required, `≤ 24` req / `≤ $0.05`) to measure the M6 prompt edits (`before→left`/`after→right`, edge direction/arrowhead).
+3. **Optional SLM benchmark** (e.g., SIE Serverless on `dev` split only, per later decision).
+4. **Live Cloud Run + LiveKit Cloud Agents provisioning** (follow [deployment.md](../deployment.md) and [runbook.md](runbook.md)). *(No live deployment performed.)*

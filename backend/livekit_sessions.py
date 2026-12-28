@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import socket
+import sqlite3
 import time
 from uuid import UUID, uuid4
 
@@ -161,6 +162,8 @@ def init_sessions():
             or not 1 <= len(agent_name().encode()) <= 256):
         raise RuntimeError('Invalid LiveKit Cloud URL, API key, secret or agent name.')
     with closing(connect(schema=True)) as db, db:
+        if not isinstance(db, sqlite3.Connection):
+            execute(db, 'SELECT pg_advisory_xact_lock(781492032)')
         execute(db, """CREATE TABLE IF NOT EXISTS livekit_sessions (
             id TEXT PRIMARY KEY, user_id TEXT NOT NULL, project_id TEXT NOT NULL,
             request_id TEXT NOT NULL, created BIGINT NOT NULL, expires BIGINT NOT NULL,

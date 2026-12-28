@@ -4,6 +4,8 @@ Scope: transcript handling, queueing, cancellation, reconnection, fallback, proj
 
 No application code was changed to fix any finding. The reproductions are `xfail(strict=True)` tests: when a milestone fixes the gap, the unexpected pass fails the suite and tells the author to remove the marker and update this document.
 
+> **M7 status update (26 December 2026):** Remaining audit items **`SEC-07`** (session cap `10`), **`SEC-08`** (share-link rate limit + `no-store`/`noindex`), **`SEC-09`** (prod CORS/Origin + hardened CSP), **`REL-03`** (bounded Argon2id semaphore `4`), **`REL-05`** (PostgreSQL `pg_advisory_xact_lock` + incremental legacy migration), **`REL-07`** (reconciled `docs/deployment.md` & `.env.example`), **`REL-08`** (`dependabot.yml`, secret scan, worker Docker CI), and **`REL-01` readiness probe** (`GET /api/ready`) are all **FIXED**. See [runbook.md](runbook.md) and [readiness.md](readiness.md).
+>
 > **M6 status update (26 December 2026):** All 5 original M0 strict xfails (`SEC-01`, `SEC-02`, `SEC-06`, `REL-01`, `REL-12`) are **FIXED** (`0` xfails remaining). M6 also closed **`SEC-03`** (IP-bound sign-in lockout + global-first quota ordering), **`SEC-10` residual** (prod refuses `GNANI_MOCK_TRANSCRIPT`), **`REL-06`** (`BIGINT` timestamps + PostgreSQL `SELECT ... FOR UPDATE` project limit + CI `postgres:16-alpine` job), **`REL-11`** (`X-Request-Id` + redacted structured JSON error logs), **`REL-08` (partial)** (CI dataset freeze + PG16 job), and **`C9`** (sentinel secret scan). See [m6-hardening.md](m6-hardening.md). The original M0 table below is kept for historical reference.
 
 ## 1. Summary

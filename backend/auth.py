@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
+import threading
 import time
 import uuid
 from typing import Any
@@ -24,11 +25,53 @@ COOKIE = 'bolcanvas_session'
 ISSUER = 'bolcanvas'
 AUDIENCE = 'bolcanvas-app'
 SESSION_SECONDS = 7 * 24 * 60 * 60
+MAX_SESSIONS_PER_USER = 10
 VOICE_SESSION_SECONDS = 180
 PROJECT_LIMIT = 10
 _dev_secret = secrets.token_urlsafe(48)
 _passwords = PasswordHash.recommended()
 _dummy_hash = _passwords.hash('not-a-real-password')
+_sem_lock = threading.Lock()
+_hash_sem: tuple[int, threading.BoundedSemaphore] | None = None
+
+
+def argon2_concurrency() -> int:
+    raw = os.getenv('VOXRAFT_ARGON2_CONCURRENCY', '4').strip()
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise RuntimeError('VOXRAFT_ARGON2_CONCURRENCY must be an integer between 1 and 16.') from exc
+    if not (1 <= value <= 16):
+        raise RuntimeError('VOXRAFT_ARGON2_CONCURRENCY must be between 1 and 16.')
+    return value
+
+
+def _hash_semaphore() -> threading.BoundedSemaphore:
+    global _hash_sem
+    limit = argon2_concurrency()
+    with _sem_lock:
+        if _hash_sem is None or _hash_sem[0] != limit:
+            _hash_sem = (limit, threading.BoundedSemaphore(limit))
+        return _hash_sem[1]
+
+
+def _hash_password(password: str) -> str:
+    with _hash_semaphore():
+        return _passwords.hash(password)
+
+
+def _verify_password(password: str, digest: str) -> bool:
+    with _hash_semaphore():
+        return _passwords.verify(password, digest)
+
+
+def database_backend() -> str:
+    return 'postgres' if os.getenv('DATABASE_URL', '').strip() else 'sqlite'
+
+
+def check_db_ready() -> None:
+    with closing(connect()) as db:
+        execute(db, 'SELECT 1').fetchone()
 
 
 def database_path() -> Path:
@@ -70,6 +113,7 @@ def production_mode() -> bool:
 
 def init_db() -> None:
     secret_key()
+    argon2_concurrency()
     production = production_mode()
     if production and not os.getenv("DATABASE_URL", "").strip():
         raise RuntimeError("DATABASE_URL is required in production.")
@@ -80,6 +124,9 @@ def init_db() -> None:
     if any(item.strip() in {"*", "0.0.0.0/0", "::/0"} for item in os.getenv("FORWARDED_ALLOW_IPS", "").split(",")):
         raise RuntimeError("Trust only explicitly identified reverse proxies.")
     with closing(connect(schema=True)) as db, db:
+        if not isinstance(db, sqlite3.Connection):
+            # Serialize concurrent cold-start DDL on PostgreSQL across instances.
+            execute(db, 'SELECT pg_advisory_xact_lock(781492031)')
         for query in ('''
             CREATE TABLE IF NOT EXISTS users (
               id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
@@ -121,8 +168,9 @@ def init_db() -> None:
             )
         '''):
             execute(db, query)
-        # The original account diagram keeps a stable ID. Re-running startup never duplicates it.
-        for row in execute(db, 'SELECT user_id, body, updated_at FROM projects').fetchall():
+        # Migrate only unmigrated legacy account diagrams so steady-state starts skip json.loads.
+        for row in execute(db, '''SELECT p.user_id, p.body, p.updated_at FROM projects p
+                                  WHERE NOT EXISTS (SELECT 1 FROM diagram_projects d WHERE d.id = p.user_id)''').fetchall():
             context = ((json.loads(row['body']).get('scene') or {}).get('context') or {})
             name = str(context.get('purpose') or '').strip()[:100] or 'Untitled diagram'
             execute(db, '''INSERT INTO diagram_projects (id, user_id, name, body, created_at, updated_at)
@@ -188,6 +236,9 @@ def set_session(response: Response, request: Request, user_id: str) -> None:
     with closing(connect()) as db, db:
         execute(db, 'INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)', (token_id, user_id, expires))
         execute(db, 'DELETE FROM sessions WHERE expires_at < ?', (int(time.time()),))
+        execute(db, '''DELETE FROM sessions WHERE user_id = ? AND id NOT IN (
+                          SELECT id FROM sessions WHERE user_id = ? ORDER BY expires_at DESC, id DESC LIMIT ?)''',
+                (user_id, user_id, MAX_SESSIONS_PER_USER))
     token = jwt.encode({'sub': user_id, 'jti': token_id, 'iss': ISSUER, 'aud': AUDIENCE,
                         'iat': datetime.now(timezone.utc), 'exp': datetime.now(timezone.utc) + timedelta(seconds=SESSION_SECONDS)},
                        secret_key(), algorithm='HS256')
@@ -238,7 +289,7 @@ def sign_up(credentials: Credentials, request: Request, response: Response):
     try:
         with closing(connect()) as db, db:
             execute(db, 'INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)',
-                       (user_id, email, _passwords.hash(credentials.password), int(time.time())))
+                       (user_id, email, _hash_password(credentials.password), int(time.time())))
     except (sqlite3.IntegrityError, psycopg.IntegrityError):
         raise HTTPException(409, 'An account with this email already exists.') from None
     set_session(response, request, user_id)
@@ -254,7 +305,7 @@ def sign_in(credentials: Credentials, request: Request, response: Response):
     check_rate_limit(f'sign-in-account:{email}:{ip}', 10, 300)
     with closing(connect()) as db:
         row = execute(db, 'SELECT * FROM users WHERE email = ?', (email,)).fetchone()
-    if not _passwords.verify(credentials.password, row['password_hash'] if row else _dummy_hash) or not row:
+    if not _verify_password(credentials.password, row['password_hash'] if row else _dummy_hash) or not row:
         raise HTTPException(401, 'Invalid email or password.')
     set_session(response, request, row['id'])
     return {'user': public_user(row)}
@@ -283,10 +334,10 @@ def change_password(body: PasswordChange, request: Request, response: Response, 
     check_rate_limit(f'change-password:{user["id"]}', 10, 300)
     with closing(connect()) as db:
         row = execute(db, 'SELECT password_hash FROM users WHERE id = ?', (user['id'],)).fetchone()
-    if not row or not _passwords.verify(body.current_password, row['password_hash']):
+    if not row or not _verify_password(body.current_password, row['password_hash']):
         raise HTTPException(401, 'Current password is incorrect.')
     with closing(connect()) as db, db:
-        execute(db, 'UPDATE users SET password_hash = ? WHERE id = ?', (_passwords.hash(body.new_password), user['id']))
+        execute(db, 'UPDATE users SET password_hash = ? WHERE id = ?', (_hash_password(body.new_password), user['id']))
         execute(db, 'DELETE FROM sessions WHERE user_id = ?', (user['id'],))
     from livekit_sessions import revoke_sessions
     revoke_sessions(user['id'])
@@ -457,7 +508,12 @@ def revoke_share(project_id: str, user: dict[str, str] = Depends(require_user)):
 
 
 @router.get('/shared/{token}')
-def get_shared(token: str):
+def get_shared(token: str, request: Request = None, response: Response = None):
+    if request is not None:
+        check_rate_limit(f'shared-ip:{request.client.host if request.client else "unknown"}', 120, 300)
+    if response is not None:
+        response.headers['Cache-Control'] = 'private, no-store'
+        response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     if not re.fullmatch(r'[A-Za-z0-9_-]{43}', token): raise HTTPException(404, 'Shared diagram not found.')
     with closing(connect()) as db:
         row = execute(db, '''SELECT p.name, p.body, p.updated_at FROM diagram_shares s

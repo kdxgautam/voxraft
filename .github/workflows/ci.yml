@@ -59,6 +59,15 @@ jobs:
         run: uv run --frozen python -m pytest -q
       - name: Verify dispatch across environments
         run: .venv/bin/python ../evals/livekit/verify_dispatch.py
+      - name: Repo secret pattern scan
+        working-directory: .
+        run: |
+          MATCHES="$(git ls-files | grep -vE '(^backend/tests/|^evals/livekit/test_|\.(png|jpg|jpeg|webp|gif|ico|wav|mp3)$)' | xargs -r grep -nE 'sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(ql)?://[^/\s:@]+:[^/\s@]+@' || true)"
+          if [ -n "$MATCHES" ]; then
+            echo "Potential secret pattern detected:"
+            echo "$MATCHES"
+            exit 1
+          fi
 
   postgres:
     name: PostgreSQL 16 integration
@@ -117,10 +126,14 @@ jobs:
             voxraft-app:${{ github.sha }})"
           trap 'docker rm --force "$VOXRAFT_CONTAINER" >/dev/null 2>&1 || true' EXIT
           for VOXRAFT_ATTEMPT in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8000/api/health | grep --quiet '"status":"ok"'; then
+            if curl --fail --silent http://127.0.0.1:8000/api/health | grep --quiet '"status":"ok"' && curl --fail --silent http://127.0.0.1:8000/api/ready | grep --quiet '"status":"ok"'; then
               exit 0
             fi
             sleep 1
           done
           docker logs "$VOXRAFT_CONTAINER"
           exit 1
+      - name: Build and verify voice worker container
+        run: |
+          docker build --tag voxraft-worker:${{ github.sha }} voice_agent
+          docker run --rm voxraft-worker:${{ github.sha }} .venv/bin/python -c "import worker; assert worker.endpoint_strategy() == 'adaptive'; assert worker.stt_adaptation_mode() == 'keyterms_topic'"

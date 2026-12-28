@@ -24,7 +24,7 @@ from canvas_context import canvas_facts
 from scope_context import scopes
 from intent_agent import brainstorming_actions, explicit_relation_action, explicit_role_action, explicit_start, flowchart_actions, hierarchy_actions, mindmap_actions, suggest
 import livekit_sessions
-from auth import COOKIE, authenticate, check_rate_limit, init_db, require_user, router as auth_router
+from auth import COOKIE, authenticate, check_rate_limit, init_db, production_mode, require_user, router as auth_router
 
 async def sweep_voice_sessions():
     while True:
@@ -105,11 +105,27 @@ class RequestSizeLimitMiddleware:
         return await self.app(scope, replay, send)
 
 
+def _configured_https_origins() -> list[str]:
+    out: list[str] = []
+    for raw in os.getenv('VOICE_ALLOWED_ORIGINS', '').split(','):
+        origin = raw.strip().rstrip('/')
+        if origin.startswith('https://') and len(origin) > len('https://'):
+            out.append(origin)
+    return out
+
+
+def _allowed_origins() -> list[str]:
+    origins = _configured_https_origins()
+    if not production_mode():
+        origins = ['http://localhost:5173', 'http://127.0.0.1:5173', *origins]
+    return list(dict.fromkeys(origins))
+
+
 app = FastAPI(title="Voxraft API", lifespan=lifespan)
 app.include_router(voice_router)
 app.include_router(livekit_sessions.router)
 app.include_router(auth_router)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=_allowed_origins(), allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(RequestSizeLimitMiddleware)
 
 
@@ -117,7 +133,7 @@ app.add_middleware(RequestSizeLimitMiddleware)
 async def reject_cross_origin_writes(request: Request, call_next):
     if request.url.path.startswith('/api/') and request.method not in ('GET', 'HEAD', 'OPTIONS'):
         origin = request.headers.get('origin')
-        allowed = {f'{request.url.scheme}://{request.headers.get("host", "")}', 'http://localhost:5173', 'http://127.0.0.1:5173'}
+        allowed = {f'{request.url.scheme}://{request.headers.get("host", "")}', *_allowed_origins()}
         if origin and origin not in allowed:
             return JSONResponse({'detail': 'This request must come from Voxraft.'}, status_code=403)
     return await call_next(request)
@@ -141,7 +157,7 @@ async def security_headers(request: Request, call_next):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     response.headers['Permissions-Policy'] = 'camera=(), geolocation=(), microphone=(self)'
-    response.headers['Content-Security-Policy'] = "frame-ancestors 'none'"
+    response.headers['Content-Security-Policy'] = "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"
     if response.status_code in (401, 403, 413, 429, 500, 502, 503, 504):
         logging.getLogger('uvicorn.error').warning(json.dumps({
             'event': 'http.error',
@@ -157,6 +173,20 @@ async def security_headers(request: Request, call_next):
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/api/ready")
+async def ready():
+    from auth import check_db_ready, database_backend
+    try:
+        await asyncio.to_thread(check_db_ready)
+    except Exception:
+        raise HTTPException(503, "Database is not ready.") from None
+    return {
+        "status": "ok",
+        "database": database_backend(),
+        "voiceTransport": "livekit" if livekit_sessions.enabled() else "legacy",
+    }
 
 
 def ai_quota(user: dict = Depends(require_user)):

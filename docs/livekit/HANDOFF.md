@@ -1,6 +1,17 @@
 # Voxraft LiveKit handoff
 
-**Current status (26 December 2026):** **M0–M5 checkpointed on `main` (`492a5a5`) and M6 release-candidate hardening complete (offline + live Docker `postgres:16-alpine`).** `0` xfails, **`244` backend/evals passed**, **`4/4` PG16 passed** (incl. `BIGINT` schema + concurrent `PROJECT_LIMIT=10` lock), **`55` worker passed**, **`293` frontend passed**, **`C9` sentinel scan clean**, **N6 PASS**, and **Proposals A & B PASS** (`8/8` live Cloud rooms cleaned up without emergency deletion). **Proposal C** (unseen-entity & multi-speaker recordings) and optional `dev`-only live planner re-check remain pending user input/approval. No deployment, no `git push`, and **M7 has not started.** See [M6 hardening](m6-hardening.md), [M5 evaluation](m5-evaluation.md), and [readiness](readiness.md). Prior milestone history is preserved below.
+**Current status (26 December 2026):** **M7 production deployment preparation complete (M0–M5 at `492a5a5`, M6 at `8b93c15`, M7 ready for review).** All offline, live PostgreSQL 16 (`5/5`), Docker image builds (`app: 729 MB / 68.96 MiB RSS`, `worker: 561 MB / 132.5 MiB RSS`), security (`0` xfails, `C9` clean), N6, live planner (`gpt-5.4-mini`), Proposal A, and Proposal B gates pass. **No live deployment, no `git push`, and no paid calls performed.** See [deployment.md](../deployment.md), [runbook.md](runbook.md), [readiness.md](readiness.md), and [m6-hardening.md](m6-hardening.md).
+
+## December 26 M7 deployment preparation update
+
+- **Audit & security closures:** `SEC-07` (`MAX_SESSIONS_PER_USER=10` cap pruning oldest sessions), `SEC-08` (share-link IP rate limit `120/300 s`, `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow`), `SEC-09` (production removes `localhost:5173` CORS/Origin & strengthens CSP to `base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'`), `REL-03` (`VOXRAFT_ARGON2_CONCURRENCY=4` bounded semaphore), `REL-05` (PostgreSQL `pg_advisory_xact_lock` on `init_db`/`init_sessions` + incremental legacy `projects` migration), `REL-07` (reconciled `docs/deployment.md`, `backend/.env.example`, `voice_agent/.env.example`, `voice_agent/README.md`), `REL-08` (`.github/dependabot.yml`, repo secret scan, worker Docker build in CI, `.neon`/`tmp` in `.dockerignore`), and `GET /api/ready` (`503` on DB outage).
+- **Containerization & runbook:** added `voice_agent/Dockerfile` + `voice_agent/.dockerignore`, wrote `docs/livekit/runbook.md` (staged cutover, instant `VOXRAFT_VOICE_TRANSPORT=legacy` rollback, drain behavior, secret rotation, incident triage), and verified both images locally (non-root UID `10001`):
+  - `voxraft-app:m7-local`: **`729 MB`** image, **`68.96 MiB`** idle RSS, `/api/health` & `/api/ready` green.
+  - `voxraft-worker:m7-local`: **`561 MB`** image, **`132.5 MiB`** idle RSS, defaults `adaptive` + `keyterms_topic`, fail-closed `validate_config()`.
+- **Verification:** `npm run typecheck && npx vitest run && npm run build` (**35/36 files, 293/294 tests, 12.35 s**), `commandEval` (**106/106**), `test_m3_mutation_smoke.mjs` (**5/5**), `backend/tests evals/livekit/` (**250 passed, 5 skipped, 0 xfailed**), Docker `postgres:16-alpine` (**5/5 passed**, `4.30 s`, container removed), `voice_agent/tests` (**55 passed**), `eval_baseline.py run --split all` (`70` pass, `3` `knownGapFixed`, `2` `knownGap`, `21` skipped, `0` failures), `freeze.py`, `validate`, `audio-check`, and `verify_dispatch.py` all green.
+- **Next steps (user action):** commit M7, then provision Google Cloud Run + LiveKit Cloud Agents following [runbook.md](runbook.md). Optional later: Proposal C challenge audio, `dev`-only live planner re-check, and SLM `dev`-split benchmark.
+
+---
 
 ## December 26 M6 hardening update
 
