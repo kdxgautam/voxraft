@@ -260,3 +260,27 @@ def test_stt_adaptation_mode_validation(job, monkeypatch):
     monkeypatch.setenv('VOXRAFT_STT_ADAPTATION', 'invalid_mode')
     with pytest.raises(ValueError, match='VOXRAFT_STT_ADAPTATION'):
         worker.validate_config()
+
+
+def test_dispatch_secret_and_cloud_agents_injected_urls(job, monkeypatch):
+    # Regional / internal TLS URLs injected by LiveKit Cloud Agents pass; plaintext ws/http fail.
+    for good in ('wss://kd-59hnrjh1.livekit.cloud', 'wss://agent-ap-south.internal.livekit.cloud:443', 'https://kd-59hnrjh1.livekit.cloud/'):
+        monkeypatch.setenv('LIVEKIT_URL', good)
+        worker.validate_config()
+    for bad in ('ws://kd-59hnrjh1.livekit.cloud', 'http://localhost:7880', ''):
+        monkeypatch.setenv('LIVEKIT_URL', bad)
+        with pytest.raises(ValueError):
+            worker.validate_config()
+
+    monkeypatch.setenv('LIVEKIT_URL', 'wss://kd-59hnrjh1.livekit.cloud')
+    alt_secret = 'dedicated-dispatch-signing-secret-' * 2
+    monkeypatch.setenv('VOXRAFT_DISPATCH_SECRET', alt_secret)
+    monkeypatch.setenv('LIVEKIT_API_SECRET', 'short-cloud-injected')
+    worker.validate_config()
+
+    claims = jwt.decode(job.metadata, SECRET, algorithms=['HS256'], audience='voxraft-worker', issuer='voxraft')
+    job.metadata = jwt.encode(claims, alt_secret, algorithm='HS256')
+    assert worker.verify(job)['sessionId'] == claims['sessionId']
+    job.metadata = jwt.encode(claims, SECRET, algorithm='HS256')
+    with pytest.raises(jwt.InvalidSignatureError):
+        worker.verify(job)

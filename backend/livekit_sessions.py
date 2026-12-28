@@ -146,6 +146,10 @@ def agent_name():
     return os.getenv('LIVEKIT_AGENT_NAME', 'voxraft-voice').strip()
 
 
+def dispatch_secret() -> str:
+    return os.getenv('VOXRAFT_DISPATCH_SECRET', '').strip() or os.getenv('LIVEKIT_API_SECRET', '').strip()
+
+
 def init_sessions():
     mutations_enabled()
     if not enabled():
@@ -159,6 +163,7 @@ def init_sessions():
     if (not re.fullmatch(r'wss://[a-zA-Z0-9-]+\.livekit\.cloud/?', os.getenv('LIVEKIT_URL', ''))
             or not os.getenv('LIVEKIT_API_KEY', '').strip()
             or len(os.getenv('LIVEKIT_API_SECRET', '').strip()) < 32
+            or len(dispatch_secret()) < 32
             or not 1 <= len(agent_name().encode()) <= 256):
         raise RuntimeError('Invalid LiveKit Cloud URL, API key, secret or agent name.')
     with closing(connect(schema=True)) as db, db:
@@ -263,7 +268,7 @@ async def _provision(row):
     metadata = jwt.encode({**names, 'projectId': row['project_id'], 'mutationEnabled': mutations_enabled(),
                            'exp': row['expires'], 'iat': row['created'],
                            'iss': 'voxraft', 'aud': 'voxraft-worker'},
-                          os.environ['LIVEKIT_API_SECRET'], algorithm='HS256')
+                          dispatch_secret(), algorithm='HS256')
     async with _new_livekit_client() as client:
         t0 = time.monotonic()
         await client.room.create_room(api.CreateRoomRequest(name=names['room'], max_participants=2,

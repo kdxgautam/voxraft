@@ -482,6 +482,10 @@ def agent_name() -> str:
     return os.getenv("LIVEKIT_AGENT_NAME", "voxraft-voice").strip()
 
 
+def dispatch_secret() -> str:
+    return os.getenv("VOXRAFT_DISPATCH_SECRET", "").strip() or os.getenv("LIVEKIT_API_SECRET", "").strip()
+
+
 def validate_config() -> None:
     mode = speech_mode()
     stt_adaptation_mode()
@@ -491,16 +495,16 @@ def validate_config() -> None:
     mutation_flag = os.getenv("VOXRAFT_LIVEKIT_MUTATIONS", "0").strip()
     if mutation_flag not in ("0", "1") or mutation_flag == "1" and mode != "gnani":
         raise ValueError("LiveKit mutations require Gnani speech mode and a 0/1 flag")
-    if (not re.fullmatch(r"wss://[a-zA-Z0-9-]+\.livekit\.cloud/?", os.getenv("LIVEKIT_URL", ""))
+    if (not re.fullmatch(r"(?:wss|https)://[a-zA-Z0-9._:-]+/?", os.getenv("LIVEKIT_URL", "").strip())
             or not os.getenv("LIVEKIT_API_KEY", "").strip()
-            or len(os.getenv("LIVEKIT_API_SECRET", "").strip()) < 32
+            or len(dispatch_secret()) < 32
             or not 1 <= len(agent_name().encode()) <= 256):
         raise ValueError("Set the LiveKit Cloud URL, key, signing secret and named worker.")
 
 
 def verify(job) -> dict:
     claims = jwt.decode(
-        job.metadata, os.environ["LIVEKIT_API_SECRET"], algorithms=["HS256"],
+        job.metadata, dispatch_secret(), algorithms=["HS256"],
         audience="voxraft-worker", issuer="voxraft",
         options={"require": ["iat", "exp", "sessionId", "projectId", "room", "identity", "agentIdentity"]},
     )

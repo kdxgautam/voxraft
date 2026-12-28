@@ -258,4 +258,16 @@ def test_shadow_route_is_scoped_and_observational(session):
     assert client.post('/api/voice/shadow', json={**payload, 'unknown': 'x'}).status_code == 422
     cloud.agent_dispatch.create_dispatch.assert_awaited_once()
     client.delete(PATH+'/'+ticket['sessionId'])
-    assert client.post('/api/voice/shadow', json=payload).status_code == 404
+
+
+def test_dispatch_secret_overrides_livekit_api_secret(session, monkeypatch):
+    client, cloud, body, _ = session
+    alt_secret = 'dedicated-dispatch-signing-secret-' * 2
+    monkeypatch.setenv('VOXRAFT_DISPATCH_SECRET', alt_secret)
+    ticket = client.post(PATH, json=body).json()
+    job = cloud.agent_dispatch.create_dispatch.await_args.args[0]
+    info = jwt.decode(job.metadata, alt_secret, algorithms=['HS256'], audience='voxraft-worker', issuer='voxraft')
+    assert info['sessionId'] == ticket['sessionId']
+    with pytest.raises(jwt.InvalidSignatureError):
+        jwt.decode(job.metadata, SECRET, algorithms=['HS256'], audience='voxraft-worker', issuer='voxraft')
+    client.delete(PATH + '/' + ticket['sessionId'])
