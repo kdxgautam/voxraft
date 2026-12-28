@@ -62,7 +62,7 @@ jobs:
       - name: Repo secret pattern scan
         working-directory: .
         run: |
-          MATCHES="$(git ls-files | grep -vE '(^backend/tests/|^evals/livekit/test_|\.(png|jpg|jpeg|webp|gif|ico|wav|mp3)$)' | xargs -r grep -nE 'sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(ql)?://[^/\s:@]+:[^/\s@]+@' || true)"
+          MATCHES="$(git ls-files | grep -vE '(^backend/tests/|^evals/livekit/test_|\.(png|jpg|jpeg|webp|gif|ico|wav|mp3)$)' | xargs -r grep -nE 'sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(ql)?://[^/\s:@]+:[^/\s@]+@' | grep -v 'voxraft:voxraft_ci@127\.0\.0\.1:5432/voxraft_test' || true)"
           if [ -n "$MATCHES" ]; then
             echo "Potential secret pattern detected:"
             echo "$MATCHES"
